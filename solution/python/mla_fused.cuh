@@ -20,21 +20,41 @@
 // through L2, no global spin counter, and no residency hazard (a cluster is
 // co-scheduled, so any T is safe).
 //
-// Measured lessons baked in (Modal B200, see artifacts/cuda_fused/):
-//   * Divergent select chains cost ~2 us here: the quad transpose that
-//     prepares the 16 B remote stores is written branch-free (shfl_xor + SEL).
+// Pipeline per CTA: a cp.async ring of STAGES tiles of BK index slots; per
+// tile the 576-wide score is split 4 ways over warps (partials summed in the
+// softmax, no smem atomics), then online softmax (base 2) and P.V with
+// mma.sync m16n8k16 bf16, ldmatrix issued ahead of the mma that uses it.
+//
+// Measured lessons baked in (Modal B200, artifacts/cuda_fused/):
+//   * Divergent select chains cost ~2 us: the quad transpose that prepares
+//     the 16 B remote stores is branch-free (shfl_xor + SEL).
+//   * fp32 atomicAdd on shared memory is a CAS spin loop on sm_100a; k-split
+//     score partials are plain stores instead.
+//   * Per tile, ldmatrix -> mma latency dominated (ldmatrix ~96 cycles);
+//     fully unrolled, prefetched loops fixed it.
 //   * Pulling partials over DSMEM (remote loads) and fp32 8 B remote stores
-//     were both slower than bf16 16 B pushes.
-//   * Reusing the Q region as the receive buffer needed a second cluster
-//     barrier; a dedicated buffer still fits two CTAs per SM.
-#pragma once
+//     were slower than bf16 16 B pushes; TMA bulk gathers were slower than
+//     cp.async here.
+//   * Real dense calls mix one 1000-2048-key token with short ones, so the
+//     heavy token's 64-128 keys per CTA set the time: bigger tiles help,
+//     but 1 CTA/SM limits co-resident 16-CTA clusters to 7 (see kernel.cu
+//     for the shape-only config choice).
+// Included once per configuration (kernel.cu): set MLA_FUSED_NS and the
+// MLA_FUSED_* knobs before including; they are #undef'd at the end.
 
 #include <cooperative_groups.h>
 #include <cuda_bf16.h>
 #include <cuda_runtime.h>
 #include <cstdint>
 
-namespace mla_fused {
+#ifndef MLA_FUSED_NS
+#define MLA_FUSED_NS mla_fused
+#endif
+#ifndef MLA_FUSED_RECV_IN_Q
+#define MLA_FUSED_RECV_IN_Q 0
+#endif
+
+namespace MLA_FUSED_NS {
 
 namespace cg = cooperative_groups;
 
@@ -60,6 +80,10 @@ constexpr int NWARPS = THREADS / 32;
 constexpr int BK = MLA_FUSED_BK;                  // keys per tile
 constexpr int STAGES = MLA_FUSED_STAGES;          // tiles in flight (cp.async ring)
 constexpr int DIRECT_MAX = MLA_FUSED_DIRECT_MAX;  // direct path below this many positions
+// Receive buffer aliases Q (frees ~18 KB): peers may only push once every
+// CTA of the cluster is past its last scoring step, so the cluster arrive
+// moves there.
+constexpr bool RECV_IN_Q = MLA_FUSED_RECV_IN_Q;
 static_assert(DIRECT_MAX <= STAGES * BK, "direct path fits one ring");
 static_assert(BK % 16 == 0 && BK <= 32 * 2, "tile is whole k16 steps");
 constexpr int ROW = DK + 8;         // padded smem row: 1168 B, 16 B mod 128
@@ -82,17 +106,20 @@ struct Smem {
   static constexpr size_t blk_acc = size_t(H) * W * 2;
   static constexpr size_t blk = blk_acc + 2 * H * 4;
   static constexpr size_t q = 0;
-  static constexpr size_t k = q + size_t(H) * ROW * 2;
-  static constexpr size_t recv = k + size_t(STAGES) * BK * ROW * 2;
-  static constexpr size_t s = recv + size_t(G) * blk;
+  static constexpr size_t q_bytes = size_t(H) * ROW * 2;
+  static constexpr size_t recv_bytes = size_t(G) * blk;
+  static constexpr size_t k = RECV_IN_Q
+      ? ((q_bytes > recv_bytes ? q_bytes : recv_bytes) + 127) / 128 * 128
+      : q_bytes;
+  static constexpr size_t recv = RECV_IN_Q ? 0 : k + size_t(STAGES) * BK * ROW * 2;
+  static constexpr size_t s = (RECV_IN_Q ? k + size_t(STAGES) * BK * ROW * 2 : recv + recv_bytes);
   static constexpr size_t p = s + size_t(SKS) * H * S_ROW * 4;  // one partial per k-split
   static constexpr size_t idx = p + size_t(H) * P_ROW * 2;      // split: own slots
   static constexpr size_t idxd = idx + size_t(SLOTS) * 4;       // direct: positions 0..
   static constexpr size_t alpha = idxd + size_t(DIRECT_MAX) * 4;
   static constexpr size_t lfin = alpha + H * 4;
   static constexpr size_t wmax = lfin + H * 4;
-  static constexpr size_t bars = (wmax + 2 * NWARPS * 4 + 7) / 8 * 8;  // one mbarrier per stage
-  static constexpr size_t total = bars + STAGES * 8;
+  static constexpr size_t total = wmax + 2 * NWARPS * 4;
   static_assert(blk % 16 == 0 && recv % 16 == 0, "16 B remote stores");
 };
 
@@ -147,28 +174,6 @@ __device__ __forceinline__ void cluster_arrive_relaxed() {
 __device__ __forceinline__ void cluster_wait() {
   asm volatile("barrier.cluster.wait.acquire.aligned;\n" ::: "memory");
 }
-__device__ __forceinline__ void mbar_init(uint32_t bar, int count) {
-  asm volatile("mbarrier.init.shared::cta.b64 [%0], %1;\n" ::"r"(bar), "r"(count));
-}
-__device__ __forceinline__ void mbar_expect_tx(uint32_t bar, uint32_t bytes) {
-  asm volatile("mbarrier.arrive.expect_tx.shared::cta.b64 _, [%0], %1;\n" ::"r"(bar), "r"(bytes) : "memory");
-}
-__device__ __forceinline__ void mbar_wait(uint32_t bar, uint32_t parity) {
-  uint32_t done = 0;
-  while (!done) {
-    asm volatile(
-        "{\n .reg .pred p;\n"
-        " mbarrier.try_wait.parity.shared::cta.b64 p, [%1], %2;\n"
-        " selp.u32 %0, 1, 0, p;\n}\n"
-        : "=r"(done) : "r"(bar), "r"(parity) : "memory");
-  }
-}
-// Bulk (TMA) copy global -> own shared memory, completing on `bar`.
-__device__ __forceinline__ void bulk_g2s(uint32_t dst, const void* src, uint32_t bytes, uint32_t bar) {
-  asm volatile(
-      "cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%0], [%1], %2, [%3];\n"
-      ::"r"(dst), "l"(src), "r"(bytes), "r"(bar) : "memory");
-}
 __device__ __forceinline__ uint32_t pack_bf16(float a, float b) {
   __nv_bfloat162 v = __floats2bfloat162_rn(a, b);
   return *reinterpret_cast<uint32_t*>(&v);
@@ -176,7 +181,7 @@ __device__ __forceinline__ uint32_t pack_bf16(float a, float b) {
 
 // Grid (G, T), cluster (G, 1, 1): blockIdx.x is the cluster rank.
 // prof (debug, may be null): per CTA 20 int64, [0,10) %globaltimer, [10,20) clock64.
-template <int G, bool TMA>
+template <int G>
 __global__ void __launch_bounds__(THREADS, MLA_FUSED_MIN_BLOCKS) fused_kernel(
     const __nv_bfloat16* __restrict__ q_nope,  // [T,16,512]
     const __nv_bfloat16* __restrict__ q_pe,    // [T,16,64]
@@ -198,7 +203,7 @@ __global__ void __launch_bounds__(THREADS, MLA_FUSED_MIN_BLOCKS) fused_kernel(
 
   // Peers must be running before we touch their shared memory; this arrive
   // is matched by the wait right before the first remote store.
-  cluster_arrive_relaxed();
+  if constexpr (!RECV_IN_Q) cluster_arrive_relaxed();
 
   extern __shared__ __align__(128) uint8_t smem[];
   __nv_bfloat16* sQ = reinterpret_cast<__nv_bfloat16*>(smem + L::q);
@@ -211,17 +216,6 @@ __global__ void __launch_bounds__(THREADS, MLA_FUSED_MIN_BLOCKS) fused_kernel(
   float* sAlpha = reinterpret_cast<float*>(smem + L::alpha);
   float* sLfin = reinterpret_cast<float*>(smem + L::lfin);
   int* sWmax = reinterpret_cast<int*>(smem + L::wmax);
-
-  const uint32_t bar0 = smem_u32(smem + L::bars);
-  if constexpr (TMA) {
-    // Rows a tile skips keep whatever the ring held before; zero it once so
-    // that is always finite (its probability is 0, but 0 * NaN is not).
-    uint4* z = reinterpret_cast<uint4*>(sK);
-    for (int i = threadIdx.x; i < int(STAGES * BK * ROW * 2 / 16); i += THREADS) z[i] = make_uint4(0, 0, 0, 0);
-    if (threadIdx.x == 0)
-      for (int i = 0; i < STAGES; ++i) mbar_init(bar0 + 8 * i, 1);
-    asm volatile("fence.proxy.async.shared::cta;\n" ::: "memory");  // before TMA writes the ring
-  }
 
   const int slot = blockIdx.x;
   const int t = blockIdx.y;
@@ -282,6 +276,7 @@ __global__ void __launch_bounds__(THREADS, MLA_FUSED_MIN_BLOCKS) fused_kernel(
     last = max(last, sWmax[NWARPS + w]);
   }
   const bool direct = last < DIRECT_MAX;
+  if (RECV_IN_Q && direct) cluster_arrive_relaxed();  // direct never pushes
   const int* tidx = direct ? sIdxD : sIdx;
   if (direct) count = last + 1;
   FUSED_MARK(1);
@@ -297,28 +292,12 @@ __global__ void __launch_bounds__(THREADS, MLA_FUSED_MIN_BLOCKS) fused_kernel(
 #pragma unroll
   for (int n = 0; n < 8; ++n) acc[n][0] = acc[n][1] = acc[n][2] = acc[n][3] = 0.f;
 
-  // 3. Gather ring: tile i (BK index slots) goes to buffer i % STAGES,
-  // two bulk copies per valid row (ckv 1024 B, kpe 128 B), issued by warp 0
-  // and completing on the buffer's mbarrier. Invalid / tail rows are skipped.
+  // 3. Gather ring: tile i (BK index slots) goes to buffer i % STAGES via
+  // 16 B cp.async; invalid / tail rows are zero-filled. One commit group per
+  // tile (empty past the end) after Q's group, so the waits are constants.
   const int ntiles = (count + BK - 1) / BK;
   auto issue = [&](int tl) {
-    if constexpr (TMA) {
-      if (warp == 0 && tl < ntiles) {
-        const int base = tl * BK, nk = min(BK, count - base);
-        const uint32_t bar = bar0 + 8 * (tl % STAGES);
-        const int gi = lane < nk ? tidx[base + lane] : -1;
-        const bool ok = gi >= 0;
-        const uint32_t nvalid = __popc(__ballot_sync(0xffffffffu, ok));
-        if (lane == 0) mbar_expect_tx(bar, nvalid * uint32_t(DK * 2));
-        __syncwarp();
-        if (ok) {
-          const uint32_t dst = smem_u32(sK + ((tl % STAGES) * BK + lane) * ROW);
-          bulk_g2s(dst, ckv + int64_t(gi) * D, D * 2, bar);
-          bulk_g2s(dst + D * 2, kpe + int64_t(gi) * DP, DP * 2, bar);
-        }
-      }
-    } else {
-      // One commit group per tile (empty past the end): constant wait counts.
+    {
       if (tl < ntiles) {
         const int base = tl * BK, nk = min(BK, count - base);
         __nv_bfloat16* buf = sK + (tl % STAGES) * BK * ROW;
@@ -337,17 +316,12 @@ __global__ void __launch_bounds__(THREADS, MLA_FUSED_MIN_BLOCKS) fused_kernel(
   };
 #pragma unroll
   for (int i = 0; i < STAGES; ++i) issue(i);
-  if constexpr (TMA) cp_wait_group<0>();  // Q
 
   for (int tl = 0; tl < ntiles; ++tl) {
     const int tile0 = tl * BK;
     const int nk = min(BK, count - tile0);
     const __nv_bfloat16* sKt = sK + (tl % STAGES) * BK * ROW;
-    if constexpr (TMA) {
-      mbar_wait(bar0 + 8 * (tl % STAGES), (tl / STAGES) & 1);
-    } else {
-      if (tl == 0) cp_wait_group<STAGES - 1>(); else cp_wait_group<STAGES - 2>();
-    }
+    if (tl == 0) cp_wait_group<STAGES - 1>(); else cp_wait_group<STAGES - 2>();
     __syncthreads();
     if (tl >= 1) issue(tl + STAGES - 1);  // into the buffer tile tl-1 just freed
     FUSED_MARK(2);
@@ -392,6 +366,9 @@ __global__ void __launch_bounds__(THREADS, MLA_FUSED_MIN_BLOCKS) fused_kernel(
     }
     __syncthreads();
     FUSED_MARK(3);
+    // Our last read of sQ is done: peers may overwrite it with partials.
+    if (RECV_IN_Q && !direct && tl == ntiles - 1)
+      asm volatile("barrier.cluster.arrive.release.aligned;\n" ::: "memory");
 
     // 5. Online softmax, base 2.
     {
@@ -464,6 +441,7 @@ __global__ void __launch_bounds__(THREADS, MLA_FUSED_MIN_BLOCKS) fused_kernel(
       }
     }
   }
+  if (RECV_IN_Q && !direct && ntiles == 0) cluster_arrive_relaxed();
   FUSED_MARK(4);
 
 #pragma unroll
@@ -521,7 +499,7 @@ __global__ void __launch_bounds__(THREADS, MLA_FUSED_MIN_BLOCKS) fused_kernel(
   const int prow = g + (q4 & 1) * 8;
   const uint32_t my_blk = smem_u32(recv + slot * L::blk);
 
-  cluster_wait();  // every peer has started (arrive at the top)
+  cluster_wait();  // every peer has started (and, with RECV_IN_Q, is done with sQ)
   FUSED_MARK(5);
   // (m, l) of row srow to every destination: 16 threads per row, one per dst.
   if (ssub < G) {
@@ -578,16 +556,16 @@ __global__ void __launch_bounds__(THREADS, MLA_FUSED_MIN_BLOCKS) fused_kernel(
 #undef FUSED_MARK
 }
 
-template <int G, bool TMA>
+template <int G>
 inline cudaError_t configure() {
   static bool done = false;
   static cudaError_t status = cudaSuccess;
   if (!done) {
     done = true;
-    status = cudaFuncSetAttribute(fused_kernel<G, TMA>, cudaFuncAttributeMaxDynamicSharedMemorySize,
+    status = cudaFuncSetAttribute(fused_kernel<G>, cudaFuncAttributeMaxDynamicSharedMemorySize,
                                   int(Smem<G>::total));
     if (status == cudaSuccess && G > 8)
-      status = cudaFuncSetAttribute(fused_kernel<G, TMA>, cudaFuncAttributeNonPortableClusterSizeAllowed, 1);
+      status = cudaFuncSetAttribute(fused_kernel<G>, cudaFuncAttributeNonPortableClusterSizeAllowed, 1);
   }
   return status;
 }
@@ -608,30 +586,37 @@ inline cudaLaunchConfig_t launch_config(int T, cudaStream_t stream, cudaLaunchAt
   return cfg;
 }
 
-template <int G, bool TMA = false>
+template <int G>
 inline cudaError_t launch(int T, const __nv_bfloat16* qn, const __nv_bfloat16* qp,
                           const __nv_bfloat16* ckv, const __nv_bfloat16* kpe, const int32_t* idx,
                           float sm_log2e, __nv_bfloat16* out, float* lse, int64_t n_kv,
                           cudaStream_t stream, long long* prof = nullptr) {
-  cudaError_t err = configure<G, TMA>();
+  cudaError_t err = configure<G>();
   if (err != cudaSuccess) return err;
   cudaLaunchAttribute attr[1];
   cudaLaunchConfig_t cfg = launch_config<G>(T, stream, attr);
-  return cudaLaunchKernelEx(&cfg, fused_kernel<G, TMA>, qn, qp, ckv, kpe, idx, sm_log2e, out, lse, n_kv, prof);
+  return cudaLaunchKernelEx(&cfg, fused_kernel<G>, qn, qp, ckv, kpe, idx, sm_log2e, out, lse, n_kv, prof);
 }
 
 // How many G-clusters can be resident at once (0 if the shape cannot launch).
-template <int G, bool TMA = false>
+template <int G>
 inline int max_active_clusters() {
-  if (configure<G, TMA>() != cudaSuccess) return 0;
+  if (configure<G>() != cudaSuccess) return 0;
   cudaLaunchAttribute attr[1];
   cudaLaunchConfig_t cfg = launch_config<G>(1, nullptr, attr);
   int n = 0;
-  if (cudaOccupancyMaxActiveClusters(&n, fused_kernel<G, TMA>, &cfg) != cudaSuccess) {
+  if (cudaOccupancyMaxActiveClusters(&n, fused_kernel<G>, &cfg) != cudaSuccess) {
     cudaGetLastError();
     return 0;
   }
   return n;
 }
 
-}  // namespace mla_fused
+}  // namespace MLA_FUSED_NS
+
+#undef MLA_FUSED_NS
+#undef MLA_FUSED_BK
+#undef MLA_FUSED_STAGES
+#undef MLA_FUSED_DIRECT_MAX
+#undef MLA_FUSED_MIN_BLOCKS
+#undef MLA_FUSED_RECV_IN_Q

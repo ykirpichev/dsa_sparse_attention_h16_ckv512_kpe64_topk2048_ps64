@@ -1,4 +1,4 @@
-"""Dump SASS of the fused kernel (mode given by --mode) on Modal."""
+"""Dump SASS of the fused kernel (default config, cluster size --g) on Modal."""
 from pathlib import Path
 import modal
 
@@ -12,12 +12,12 @@ image = (
 
 
 @app.function(image=image, timeout=900)
-def sass(mode: int, g: int) -> str:
+def sass(g: int) -> str:
     import subprocess
     cmd = ("cd /tmp && nvcc -O3 --use_fast_math --expt-relaxed-constexpr -std=c++17 "
            "-gencode arch=compute_100a,code=sm_100a -cubin -o k.cubin -x cu - <<'X'\n"
            "#include \"/root/solution/python/mla_fused.cuh\"\n"
-           f"template __global__ void mla_fused::fused_kernel<{g},{mode}>(const __nv_bfloat16*, const __nv_bfloat16*, "
+           f"template __global__ void mla_fused::fused_kernel<{g}>(const __nv_bfloat16*, const __nv_bfloat16*, "
            "const __nv_bfloat16*, const __nv_bfloat16*, const int32_t*, float, __nv_bfloat16*, float*, int64_t, long long*);\n"
            "X\n cuobjdump -sass k.cubin")
     r = subprocess.run(["bash", "-lc", cmd], capture_output=True, text=True)
@@ -25,7 +25,7 @@ def sass(mode: int, g: int) -> str:
 
 
 @app.local_entrypoint()
-def main(mode: int = 3, g: int = 16, out: str = "artifacts/cuda_fused/sass.txt"):
-    text = sass.remote(mode, g)
+def main(g: int = 16, out: str = "artifacts/cuda_fused/sass.txt"):
+    text = sass.remote(g)
     Path(out).write_text(text)
     print(f"wrote {out}: {len(text.splitlines())} lines")

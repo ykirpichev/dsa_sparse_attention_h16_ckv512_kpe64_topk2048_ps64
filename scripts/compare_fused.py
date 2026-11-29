@@ -205,6 +205,9 @@ def main(extra: str = "", out: str = "fused_compare.json", only: str = ""):
     solutions = [
         _pack(PROJECT_ROOT / "solution" / "python", "python", "solution.py::run", "wombat-cuda"),
         _pack(PROJECT_ROOT / "solution" / "python", "python", "solution.py::run_fused", "cuda-fused"),
+        _pack(PROJECT_ROOT / "solution" / "python", "python", "solution.py::run_fused_c0", "cuda-fused-c0"),
+        _pack(PROJECT_ROOT / "solution" / "python", "python", "solution.py::run_fused_c1", "cuda-fused-c1"),
+        _pack(PROJECT_ROOT / "solution" / "python", "python", "solution.py::run_fused_c2", "cuda-fused-c2"),
         _pack(PROJECT_ROOT / "solution" / "triton", "triton", "kernel.py::run_fused", "triton-fused"),
     ]
     if only:

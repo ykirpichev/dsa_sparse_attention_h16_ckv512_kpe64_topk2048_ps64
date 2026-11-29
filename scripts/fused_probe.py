@@ -77,7 +77,6 @@ def probe(variants: str, iters: int, phases: bool, phase_codes: tuple = (16, 216
     spec = importlib.util.spec_from_file_location("tri", "/root/solution/triton/kernel.py")
     tri = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(tri)
-    lines.append(f"fused_attrs (G*1000+mode, regs, local B): {list(ext.fused_attrs())}")
     lines.append(f"fused_info (max clusters G16, G8, smem16, smem8): {list(ext.fused_info())}")
 
     dev = torch.device("cuda")
@@ -117,15 +116,13 @@ def probe(variants: str, iters: int, phases: bool, phase_codes: tuple = (16, 216
             o[t] = torch.softmax(s, dim=1) @ kc[sel]
         return o, l
 
-    def fused(code):
-        return lambda a: ext.run_fused_prof(*a[:5], sm_scale, *a[5:], code, torch.empty(0, dtype=torch.int64, device=dev))
+    def fused(cfg, g=16):
+        return lambda a: ext.run_fused_cfg(*a[:5], sm_scale, *a[5:], cfg, g)
 
-    runners = {f"c{g}": fused(g) for g in (8, 16)}
-    runners["c16tma"] = fused(116)
-    runners["fused_auto"] = lambda a: ext.run_fused(*a[:5], sm_scale, *a[5:])
+    runners = {f"c{c}": fused(c) for c in range(3)}
+    runners["auto"] = lambda a: ext.run_fused(*a[:5], sm_scale, *a[5:])
     for cname, e in extra_exts.items():
-        runners[cname] = (lambda ee: (lambda a: ee.run_fused_prof(*a[:5], sm_scale, *a[5:], 16,
-                                                                  torch.empty(0, dtype=torch.int64, device=dev))))(e)
+        runners[cname] = (lambda ee: (lambda a: ee.run_fused_cfg(*a[:5], sm_scale, *a[5:], 0, 16)))(e)
         lines.append(f"{cname} fused_info: {list(e.fused_info())}")
     runners["cuda_old"] = lambda a: ext.run(*a[:5], sm_scale, *a[5:])
     runners["triton"] = lambda a: tri.run_fused(*a[:5], sm_scale, *a[5:])
@@ -171,7 +168,7 @@ def probe(variants: str, iters: int, phases: bool, phase_codes: tuple = (16, 216
                 for _ in range(20):
                     if not noflush:
                         flush.zero_()
-                    ext.run_fused_prof(*args[:5], sm_scale, *args[5:], G, pr)
+                    ext.run_fused_prof(*args[:5], sm_scale, *args[5:], G // 100, G % 100, pr)
                     torch.cuda.synchronize()
                     full = pr.view(T * (G % 100), 20).cpu()
                     p = full[:, :9]
@@ -186,5 +183,5 @@ def probe(variants: str, iters: int, phases: bool, phase_codes: tuple = (16, 216
 
 
 @app.local_entrypoint()
-def main(variants: str = "c16,fused_auto,triton", iters: int = 50, phases: bool = True, codes: str = "16", noflush: bool = False, configs: str = ""):
+def main(variants: str = "c0,c1,c2,triton", iters: int = 50, phases: bool = True, codes: str = "16", noflush: bool = False, configs: str = ""):
     print(probe.remote(variants, iters, phases, tuple(int(c) for c in codes.split(",")), noflush, configs))
