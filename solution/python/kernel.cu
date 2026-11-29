@@ -1345,17 +1345,18 @@ constexpr int SPLIT_TARGET_SLOTS = 444;
 // floor to 64 with G=8 added brings them in.
 constexpr int SPLIT_MIN_CTAS = 64;
 
-// G is picked by base_ctas to target SPLIT_TARGET_SLOTS (148 SMs × 3 CTAs/SM).
-// The [64, 110] CTA tier promotes to G=16 (Phase 7g: the only tier where
-// G=16 gave a clean win in the p6_splitk A/B — d57eb9e1 42→36 µs and
-// ddfa9e34 35→29 µs, ≈ -15 % on both T=6 workloads; wider promotions
-// regressed on short-K workloads, see artifacts/p6_splitk/ab_report.md).
+// G for the legacy split-K path. Every under-filled grid ([64, 443] CTAs)
+// uses the widest split, G=16 (128-K slices). Sparse rows are valid-prefix
+// with a few long tokens (1000-2048 rows) next to many short ones, so
+// latency tracks the longest token: wide slices spread it across CTAs, and
+// the empty slices of short tokens exit right after the index prescan.
+// Split-policy A/B on B200 (artifacts/split_policy_ab/README.md): G=16 for
+// T in [6, 8] cut those workloads from ~0.050 ms to 0.022-0.039 ms. G=32
+// was no better overall (worse on the shortest-K T=6 workload).
 static int pick_split_G(int base_ctas) {
   if (base_ctas < SPLIT_MIN_CTAS)                return 1;   // too tiny to amortise
   if (base_ctas >= SPLIT_TARGET_SLOTS)           return 1;   // fill already
-  if (base_ctas * 2  >= SPLIT_TARGET_SLOTS)      return 2;   // [222, 443]
-  if (base_ctas * 4  >= SPLIT_TARGET_SLOTS)      return 4;   // [111, 221]
-  return 16;                                                 // [64, 110]
+  return 16;                                                 // [64, 443]
 }
 
 // Per-process scratch cache for split-K partials.  Resized on first use and
@@ -1511,13 +1512,14 @@ static GraphCache g_graph_cache;
 // Shape-based dispatcher
 //
 // H=CPT_H workloads with T >= CTA_PER_T_MIN_T go to the CTA-per-t kernel;
-// smaller T falls back to the legacy (t,h)-grid kernel. The decision uses
-// only host-known shape, so there is no GPU pre-scan, no host sync, and no
-// state carried between calls. On the 23 contest workloads this matches or
-// beats the earlier Phase 7h density-count dispatcher (threshold 210 avg
-// valid K/token) — see artifacts/density_cache_vs_shape_dispatch/REPORT.md.
+// smaller T uses the legacy (t,h)-grid kernel. The decision uses only
+// host-known shape, so there is no GPU pre-scan, no host sync, and no state
+// carried between calls. The threshold is the T where legacy's grid
+// (T*H >= SPLIT_TARGET_SLOTS) stops splitting K; below it, legacy split-K
+// G=16 beats CTA-per-t on every contest workload (~0.050 -> 0.022-0.039 ms
+// for T in [7, 8]; artifacts/split_policy_ab/README.md).
 // ---------------------------------------------------------------------------
-constexpr int CTA_PER_T_MIN_T = 8;
+constexpr int CTA_PER_T_MIN_T = 28;
 
 // Pick the split-K factor for the CTA-per-t path. base_ctas in this mode is
 // `T` (one CTA per token per K-slice) rather than `T*H` (one CTA per
