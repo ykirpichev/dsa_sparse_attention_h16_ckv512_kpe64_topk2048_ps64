@@ -41,8 +41,12 @@ def pack_solution(output_path: Path = None) -> Path:
     language = build_config["language"]
     entry_point = build_config["entry_point"]
 
-    # Determine source directory based on language
-    if language == "triton":
+    # Determine source directory: [build] source_dir (relative to solution/,
+    # see FAQ.md), else by language
+    source_dir = build_config.get("source_dir")
+    if source_dir:
+        source_dir = PROJECT_ROOT / "solution" / source_dir
+    elif language == "triton":
         source_dir = PROJECT_ROOT / "solution" / "triton"
     elif language == "cuda":
         source_dir = PROJECT_ROOT / "solution" / "cuda"
