@@ -17,11 +17,11 @@ as usual.
 
 ## Result (`compare_clean.json`, Modal B200, contest timer: 5 warmup, 50 iters, CUPTI)
 
-| | mean | geomean vs Triton fused | faster than Triton on |
-|---|---:|---:|---:|
-| previous CUDA submission (`solution/python`) | 30.6 us | 2.57x | 1 / 23 |
-| Triton fused (`readable` branch) | 8.68 us | 1.00x | - |
-| **CUDA fused (`solution/cuda_fused`)** | **8.02 us** | **0.923x** | **18 / 23** |
+| | sum of 23 | mean | geomean vs Triton fused | faster than Triton on |
+|---|---:|---:|---:|---:|
+| previous CUDA submission (`solution/python`) | 703.4 us | 30.6 us | 2.57x | 1 / 23 |
+| Triton fused (`readable` branch) | 199.6 us | 8.68 us | 1.00x | - |
+| **CUDA fused (`solution/cuda_fused`)** | **184.4 us** | **8.02 us** | **0.923x** | **18 / 23** |
 
 All 23 workloads PASS with max abs error 1.56e-2, the same as both baselines.
 Against the previous submission the geomean is 0.36x (2.8x faster; up to 6.4x on dense calls).
