@@ -9,8 +9,6 @@
 #include <ATen/cuda/CUDAContext.h>
 #include <torch/extension.h>
 
-#include <vector>
-
 #include "mla_fused.cuh"
 
 namespace {
@@ -99,28 +97,8 @@ void run(torch::Tensor q_nope, torch::Tensor q_pe, torch::Tensor ckv_cache, torc
          lse);
 }
 
-// Fixed choice (benchmarking): 0 = wide/G16, 1 = dense/G16, 2 = dense/G8.
-void run_choice(torch::Tensor q_nope, torch::Tensor q_pe, torch::Tensor ckv_cache, torch::Tensor kpe_cache,
-                torch::Tensor sparse_indices, double sm_scale, torch::Tensor out, torch::Tensor lse,
-                int64_t choice) {
-  TORCH_CHECK(choice >= 0 && choice <= 2, "choice must be 0, 1 or 2");
-  launch(static_cast<int>(choice), q_nope, q_pe, ckv_cache, kpe_cache, sparse_indices, sm_scale, out, lse);
-}
-
-// Max co-resident clusters per choice, then dynamic smem bytes per choice.
-std::vector<int64_t> info() {
-  return {max_clusters(kWide16),
-          max_clusters(kDense16),
-          max_clusters(kDense8),
-          static_cast<int64_t>(mla_fused::Smem<mla_fused::CfgWide, 16>::total),
-          static_cast<int64_t>(mla_fused::Smem<mla_fused::CfgDense, 16>::total),
-          static_cast<int64_t>(mla_fused::Smem<mla_fused::CfgDense, 8>::total)};
-}
-
 }  // namespace
 
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
   m.def("run", &run, "DSA sparse MLA, single-launch cluster kernel (B200 / sm_100a)");
-  m.def("run_choice", &run_choice, "same kernel with a fixed config (0 wide/G16, 1 dense/G16, 2 dense/G8)");
-  m.def("info", &info, "max co-resident clusters and smem bytes per config");
 }
