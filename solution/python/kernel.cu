@@ -53,6 +53,8 @@
 #include <cstring>
 #include <mutex>
 
+#include "mla_fused.cuh"  // single-launch cluster kernel (run_fused)
+
 // diag02: set to 1 to enable in-kernel phase cycle timers. Block (0,0) prints
 // one line of cycle counts per kernel launch. Leave at 0 for benchmark runs.
 #ifndef PROFILE_PHASES
@@ -2078,7 +2080,118 @@ void kernel_fn(
   g_graph_cache.insert(k, exec);
 }
 
+// ---------------------------------------------------------------------------
+// run_fused: single-launch cluster kernel (mla_fused.cuh). G CTAs per token
+// form one cluster; G = 16 while every token's cluster can be resident at
+// once, else 8, else the multi-kernel path above. MLA_FUSED_G=8|16 forces G.
+// ---------------------------------------------------------------------------
+static int fused_pick_G(int T) {
+  static int max16 = -1, max8 = -1, forced = -1;
+  if (forced < 0) {
+    const char* e = std::getenv("MLA_FUSED_G");
+    forced = e ? std::atoi(e) : 0;
+  }
+  if (forced == 8 || forced == 16) return forced;
+  if (max16 < 0) {
+    max16 = mla_fused::max_active_clusters<16>();
+    max8 = mla_fused::max_active_clusters<8>();
+  }
+  if (T <= max16) return 16;
+  if (T <= max8) return 8;
+  return 0;
+}
+
+void kernel_fused_fn(
+    torch::Tensor q_nope,
+    torch::Tensor q_pe,
+    torch::Tensor ckv_cache,
+    torch::Tensor kpe_cache,
+    torch::Tensor sparse_indices,
+    double sm_scale,
+    torch::Tensor out,
+    torch::Tensor lse) {
+  const int64_t T = q_nope.size(0);
+  const bool shapes_ok =
+      q_nope.dim() == 3 && q_nope.size(1) == mla_fused::H && q_nope.size(2) == D_CK &&
+      q_nope.is_contiguous() && q_pe.is_contiguous() && sparse_indices.is_contiguous() &&
+      ckv_cache.is_contiguous() && kpe_cache.is_contiguous() && out.is_contiguous() &&
+      lse.is_contiguous() && sparse_indices.dim() == 2 && sparse_indices.size(1) == TOPK &&
+      q_nope.scalar_type() == at::kBFloat16 && sparse_indices.scalar_type() == at::kInt;
+  const int G = (shapes_ok && T > 0) ? fused_pick_G(static_cast<int>(T)) : 0;
+  if (G == 0) {
+    kernel_fn(q_nope, q_pe, ckv_cache, kpe_cache, sparse_indices, sm_scale, out, lse);
+    return;
+  }
+  const int64_t n_kv = ckv_cache.numel() / D_CK;
+  TORCH_CHECK(kpe_cache.numel() / D_KP == n_kv, "ckv/kpe row counts must match");
+  const float sm_log2e = static_cast<float>(sm_scale) * LOG2E_F;
+  cudaStream_t stream = at::cuda::getCurrentCUDAStream();
+  const auto* qn = static_cast<const __nv_bfloat16*>(q_nope.data_ptr());
+  const auto* qp = static_cast<const __nv_bfloat16*>(q_pe.data_ptr());
+  const auto* ck = static_cast<const __nv_bfloat16*>(ckv_cache.data_ptr());
+  const auto* kp = static_cast<const __nv_bfloat16*>(kpe_cache.data_ptr());
+  const auto* si = static_cast<const int32_t*>(sparse_indices.data_ptr());
+  auto* o = static_cast<__nv_bfloat16*>(out.data_ptr());
+  auto* l = static_cast<float*>(lse.data_ptr());
+  const cudaError_t err = (G == 16)
+      ? mla_fused::launch<16>(static_cast<int>(T), qn, qp, ck, kp, si, sm_log2e, o, l, n_kv, stream)
+      : mla_fused::launch<8>(static_cast<int>(T), qn, qp, ck, kp, si, sm_log2e, o, l, n_kv, stream);
+  TORCH_CHECK(err == cudaSuccess, "mla_fused launch failed: ", cudaGetErrorString(err));
+}
+
+// Debug: launch with forced G and per-CTA phase timestamps into prof (int64 [T*G*10]).
+void kernel_fused_prof(torch::Tensor q_nope, torch::Tensor q_pe, torch::Tensor ckv_cache,
+                       torch::Tensor kpe_cache, torch::Tensor sparse_indices, double sm_scale,
+                       torch::Tensor out, torch::Tensor lse, int64_t G, torch::Tensor prof) {
+  const int T = static_cast<int>(q_nope.size(0));
+  const int64_t n_kv = ckv_cache.numel() / D_CK;
+  const float sm_log2e = static_cast<float>(sm_scale) * LOG2E_F;
+  cudaStream_t stream = at::cuda::getCurrentCUDAStream();
+  auto* pr = prof.numel() ? static_cast<long long*>(prof.data_ptr()) : nullptr;
+  const auto* qn = static_cast<const __nv_bfloat16*>(q_nope.data_ptr());
+  const auto* qp = static_cast<const __nv_bfloat16*>(q_pe.data_ptr());
+  const auto* ck = static_cast<const __nv_bfloat16*>(ckv_cache.data_ptr());
+  const auto* kp = static_cast<const __nv_bfloat16*>(kpe_cache.data_ptr());
+  const auto* si = static_cast<const int32_t*>(sparse_indices.data_ptr());
+  auto* o = static_cast<__nv_bfloat16*>(out.data_ptr());
+  auto* l = static_cast<float*>(lse.data_ptr());
+  // G = 8 | 16, +100 for the TMA gather.
+  const bool tma = G >= 100;
+  const int g = static_cast<int>(G % 100);
+  const cudaError_t err = tma
+      ? (g == 16 ? mla_fused::launch<16, true>(T, qn, qp, ck, kp, si, sm_log2e, o, l, n_kv, stream, pr)
+                 : mla_fused::launch<8, true>(T, qn, qp, ck, kp, si, sm_log2e, o, l, n_kv, stream, pr))
+      : (g == 16 ? mla_fused::launch<16, false>(T, qn, qp, ck, kp, si, sm_log2e, o, l, n_kv, stream, pr)
+                 : mla_fused::launch<8, false>(T, qn, qp, ck, kp, si, sm_log2e, o, l, n_kv, stream, pr));
+  TORCH_CHECK(err == cudaSuccess, "mla_fused launch failed: ", cudaGetErrorString(err));
+}
+
+template <int G>
+static void fused_attr(std::vector<int64_t>& v) {
+  cudaFuncAttributes a{};
+  cudaFuncGetAttributes(&a, mla_fused::fused_kernel<G, false>);
+  v.push_back(G);
+  v.push_back(a.numRegs);
+  v.push_back(static_cast<int64_t>(a.localSizeBytes));
+}
+
+std::vector<int64_t> fused_attrs() {
+  std::vector<int64_t> v;
+  fused_attr<16>(v);
+  fused_attr<8>(v);
+  return v;
+}
+
+std::vector<int64_t> fused_info() {
+  return {mla_fused::max_active_clusters<16>(), mla_fused::max_active_clusters<8>(),
+          static_cast<int64_t>(mla_fused::Smem<16>::total), static_cast<int64_t>(mla_fused::Smem<8>::total)};
+}
+
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
+  m.def("run_fused", &kernel_fused_fn, "DSA sparse MLA, single-launch cluster kernel");
+  m.def("run_fused_prof", &kernel_fused_prof, "debug: forced G + phase timestamps");
+  m.def("fused_attrs", &fused_attrs, "per variant: G*1000+mode, regs, local bytes");
+  m.def("fused_info", &fused_info, "max active clusters (G=16, G=8) and smem bytes");
   m.def("run", &kernel_fn,
         "DSA sparse MLA attention — B200 / sm_100a (BF16)",
         pybind11::arg("q_nope"),

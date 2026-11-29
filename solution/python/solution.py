@@ -83,3 +83,17 @@ def run(q_nope, q_pe, ckv_cache, kpe_cache, sparse_indices, sm_scale, out, lse):
         out,
         lse,
     )
+
+
+def run_fused(q_nope, q_pe, ckv_cache, kpe_cache, sparse_indices, sm_scale, out, lse):
+    """Single-launch cluster kernel (``mla_fused.cuh``); same DPS contract as ``run``."""
+    _load_ext().run_fused(
+        q_nope,
+        q_pe,
+        ckv_cache,
+        kpe_cache,
+        sparse_indices,
+        float(sm_scale),
+        out,
+        lse,
+    )

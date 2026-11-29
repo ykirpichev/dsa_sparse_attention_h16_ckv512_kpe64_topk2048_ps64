@@ -1,0 +1,422 @@
+{
+  "wombat-cuda": {
+    "0c23b10c7b7645719517828c12eaa1d2": {
+      "status": "PASSED",
+      "latency_ms": 0.00368,
+      "max_abs_error": 9.5367431640625e-07,
+      "max_rel_error": 4.6634395403089e-06
+    },
+    "9d4a5f21268e484ea05a2f2af91d9fa7": {
+      "status": "PASSED",
+      "latency_ms": 0.004384,
+      "max_abs_error": 0.0078125,
+      "max_rel_error": 0.04145590588450432
+    },
+    "b7668cfd194c4b95ab600feb205ebac6": {
+      "status": "PASSED",
+      "latency_ms": 0.006368,
+      "max_abs_error": 0.00390625,
+      "max_rel_error": 0.006578890606760979
+    },
+    "0a63b87bb2e54e9db1ca3c4c53a1d521": {
+      "status": "PASSED",
+      "latency_ms": 0.006272,
+      "max_abs_error": 0.001953125,
+      "max_rel_error": 0.008955135010182858
+    },
+    "05f6de657db543ae9e4c46796522843a": {
+      "status": "PASSED",
+      "latency_ms": 0.02304,
+      "max_abs_error": 0.0009765625,
+      "max_rel_error": 0.00666573503986001
+    },
+    "fc85411e250c41879b6d6a1edb80f0a7": {
+      "status": "PASSED",
+      "latency_ms": 0.004384,
+      "max_abs_error": 0.0078125,
+      "max_rel_error": 0.4771249294281006
+    },
+    "e6b849f2900446148c01d81152efae23": {
+      "status": "PASSED",
+      "latency_ms": 0.008224,
+      "max_abs_error": 0.000244140625,
+      "max_rel_error": 0.006802719086408615
+    },
+    "9f3f891bfbe24776adfcd5a579d093dd": {
+      "status": "PASSED",
+      "latency_ms": 0.019199,
+      "max_abs_error": 1.52587890625e-05,
+      "max_rel_error": 0.0074072633869946
+    },
+    "f77df5ce21634f7ca0586af7e3c13434": {
+      "status": "PASSED",
+      "latency_ms": 0.004528000000000001,
+      "max_abs_error": 0.000244140625,
+      "max_rel_error": 0.007352938875555992
+    },
+    "385742b2717e4f02b918c7349dde23d8": {
+      "status": "PASSED",
+      "latency_ms": 0.050528500000000004,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 80.36698913574219
+    },
+    "4c46a94ba2364dc7ab476286dee8dce3": {
+      "status": "PASSED",
+      "latency_ms": 0.050622,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 35.27009201049805
+    },
+    "3838996164a94d728710f913477feba8": {
+      "status": "PASSED",
+      "latency_ms": 0.0477095,
+      "max_abs_error": 0.00390625,
+      "max_rel_error": 0.039646998047828674
+    },
+    "02d6ae9c64ab42ff93f05c23c53bcb7d": {
+      "status": "PASSED",
+      "latency_ms": 0.0511855,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 14.878677368164062
+    },
+    "ddfa9e340b264f76abe7418692faa876": {
+      "status": "PASSED",
+      "latency_ms": 0.025037,
+      "max_abs_error": 0.00390625,
+      "max_rel_error": 0.16821596026420593
+    },
+    "78b2e11c30004cceb84355722a7c6b0a": {
+      "status": "PASSED",
+      "latency_ms": 0.051323,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 114.16434478759766
+    },
+    "68d6817dcfd1433aa8d2ddeefd54b6ea": {
+      "status": "PASSED",
+      "latency_ms": 0.009836,
+      "max_abs_error": 0.001953125,
+      "max_rel_error": 0.008617573417723179
+    },
+    "564007ac354e4662a62cc4d6352dc494": {
+      "status": "PASSED",
+      "latency_ms": 0.052113,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 137.45199584960938
+    },
+    "ae4219a95f044f45bd10e17ab63c6e8f": {
+      "status": "PASSED",
+      "latency_ms": 0.0504305,
+      "max_abs_error": 0.00390625,
+      "max_rel_error": 0.014180178754031658
+    },
+    "232ed014bafc4835b9881bb308c659b0": {
+      "status": "PASSED",
+      "latency_ms": 0.050826,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 7.617145538330078
+    },
+    "7a389715dcc3479e9b0512309f9d1d56": {
+      "status": "PASSED",
+      "latency_ms": 0.050946,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 59.67026901245117
+    },
+    "5096e459ce3f4cdf82773ce1a0c73c8a": {
+      "status": "PASSED",
+      "latency_ms": 0.051344,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 47.202999114990234
+    },
+    "d57eb9e19f0642e8af9bd76ad0823303": {
+      "status": "PASSED",
+      "latency_ms": 0.031968,
+      "max_abs_error": 0.00048828125,
+      "max_rel_error": 0.20806007087230682
+    },
+    "2207f0fdc96347c59d106e4976cfad57": {
+      "status": "PASSED",
+      "latency_ms": 0.050689,
+      "max_abs_error": 0.001953125,
+      "max_rel_error": 0.05540800467133522
+    }
+  },
+  "cuda-fused": {
+    "0c23b10c7b7645719517828c12eaa1d2": {
+      "status": "PASSED",
+      "latency_ms": 0.003888,
+      "max_abs_error": 0.0078125,
+      "max_rel_error": 2.1324403285980225
+    },
+    "9d4a5f21268e484ea05a2f2af91d9fa7": {
+      "status": "PASSED",
+      "latency_ms": 0.00512,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 2.213352680206299
+    },
+    "b7668cfd194c4b95ab600feb205ebac6": {
+      "status": "PASSED",
+      "latency_ms": 0.00592,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 31.55789566040039
+    },
+    "0a63b87bb2e54e9db1ca3c4c53a1d521": {
+      "status": "PASSED",
+      "latency_ms": 0.005888,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 8.347819328308105
+    },
+    "05f6de657db543ae9e4c46796522843a": {
+      "status": "PASSED",
+      "latency_ms": 0.0064954999999999995,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 17.247175216674805
+    },
+    "fc85411e250c41879b6d6a1edb80f0a7": {
+      "status": "PASSED",
+      "latency_ms": 0.004609500000000001,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 8.362981796264648
+    },
+    "e6b849f2900446148c01d81152efae23": {
+      "status": "PASSED",
+      "latency_ms": 0.006016,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 26.072494506835938
+    },
+    "9f3f891bfbe24776adfcd5a579d093dd": {
+      "status": "PASSED",
+      "latency_ms": 0.00656,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 17.566801071166992
+    },
+    "f77df5ce21634f7ca0586af7e3c13434": {
+      "status": "PASSED",
+      "latency_ms": 0.004751999999999999,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 4.804855823516846
+    },
+    "385742b2717e4f02b918c7349dde23d8": {
+      "status": "PASSED",
+      "latency_ms": 0.010897500000000001,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 83.21638488769531
+    },
+    "4c46a94ba2364dc7ab476286dee8dce3": {
+      "status": "PASSED",
+      "latency_ms": 0.010046,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 4310.927734375
+    },
+    "3838996164a94d728710f913477feba8": {
+      "status": "PASSED",
+      "latency_ms": 0.010374,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 14.831634521484375
+    },
+    "02d6ae9c64ab42ff93f05c23c53bcb7d": {
+      "status": "PASSED",
+      "latency_ms": 0.0142075,
+      "max_abs_error": 0.03125,
+      "max_rel_error": 97.9023666381836
+    },
+    "ddfa9e340b264f76abe7418692faa876": {
+      "status": "PASSED",
+      "latency_ms": 0.0132455,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 48.141639709472656
+    },
+    "78b2e11c30004cceb84355722a7c6b0a": {
+      "status": "PASSED",
+      "latency_ms": 0.014267,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 46.53966522216797
+    },
+    "68d6817dcfd1433aa8d2ddeefd54b6ea": {
+      "status": "PASSED",
+      "latency_ms": 0.005409499999999999,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 90.00432586669922
+    },
+    "564007ac354e4662a62cc4d6352dc494": {
+      "status": "PASSED",
+      "latency_ms": 0.014779500000000001,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 12.451578140258789
+    },
+    "ae4219a95f044f45bd10e17ab63c6e8f": {
+      "status": "PASSED",
+      "latency_ms": 0.014336,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 200.82249450683594
+    },
+    "232ed014bafc4835b9881bb308c659b0": {
+      "status": "PASSED",
+      "latency_ms": 0.0106715,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 19.874801635742188
+    },
+    "7a389715dcc3479e9b0512309f9d1d56": {
+      "status": "PASSED",
+      "latency_ms": 0.013264,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 25.118309020996094
+    },
+    "5096e459ce3f4cdf82773ce1a0c73c8a": {
+      "status": "PASSED",
+      "latency_ms": 0.014464,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 114.37899017333984
+    },
+    "d57eb9e19f0642e8af9bd76ad0823303": {
+      "status": "PASSED",
+      "latency_ms": 0.0139675,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 48.18851089477539
+    },
+    "2207f0fdc96347c59d106e4976cfad57": {
+      "status": "PASSED",
+      "latency_ms": 0.014016,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 121.25025939941406
+    }
+  },
+  "triton-fused": {
+    "0c23b10c7b7645719517828c12eaa1d2": {
+      "status": "PASSED",
+      "latency_ms": 0.004132500000000001,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 0.2660486400127411
+    },
+    "9d4a5f21268e484ea05a2f2af91d9fa7": {
+      "status": "PASSED",
+      "latency_ms": 0.004257,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 55.36564254760742
+    },
+    "b7668cfd194c4b95ab600feb205ebac6": {
+      "status": "PASSED",
+      "latency_ms": 0.00496,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 16.363384246826172
+    },
+    "0a63b87bb2e54e9db1ca3c4c53a1d521": {
+      "status": "PASSED",
+      "latency_ms": 0.004991499999999999,
+      "max_abs_error": 0.0078125,
+      "max_rel_error": 6.210350513458252
+    },
+    "05f6de657db543ae9e4c46796522843a": {
+      "status": "PASSED",
+      "latency_ms": 0.008288,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 0.928408145904541
+    },
+    "fc85411e250c41879b6d6a1edb80f0a7": {
+      "status": "PASSED",
+      "latency_ms": 0.004288500000000001,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 10.215143203735352
+    },
+    "e6b849f2900446148c01d81152efae23": {
+      "status": "PASSED",
+      "latency_ms": 0.006624,
+      "max_abs_error": 0.0078125,
+      "max_rel_error": 11.243175506591797
+    },
+    "9f3f891bfbe24776adfcd5a579d093dd": {
+      "status": "PASSED",
+      "latency_ms": 0.008256,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 1.6330078840255737
+    },
+    "f77df5ce21634f7ca0586af7e3c13434": {
+      "status": "PASSED",
+      "latency_ms": 0.00432,
+      "max_abs_error": 0.0078125,
+      "max_rel_error": 11.17302417755127
+    },
+    "385742b2717e4f02b918c7349dde23d8": {
+      "status": "PASSED",
+      "latency_ms": 0.0112,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 34.78052520751953
+    },
+    "4c46a94ba2364dc7ab476286dee8dce3": {
+      "status": "PASSED",
+      "latency_ms": 0.009504,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 34.029232025146484
+    },
+    "3838996164a94d728710f913477feba8": {
+      "status": "PASSED",
+      "latency_ms": 0.0111205,
+      "max_abs_error": 0.0078125,
+      "max_rel_error": 148.85372924804688
+    },
+    "02d6ae9c64ab42ff93f05c23c53bcb7d": {
+      "status": "PASSED",
+      "latency_ms": 0.011456,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 8.841059684753418
+    },
+    "ddfa9e340b264f76abe7418692faa876": {
+      "status": "PASSED",
+      "latency_ms": 0.011071,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 147.800048828125
+    },
+    "78b2e11c30004cceb84355722a7c6b0a": {
+      "status": "PASSED",
+      "latency_ms": 0.01136,
+      "max_abs_error": 0.0078125,
+      "max_rel_error": 107.49746704101562
+    },
+    "68d6817dcfd1433aa8d2ddeefd54b6ea": {
+      "status": "PASSED",
+      "latency_ms": 0.004463999999999999,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 32.99385070800781
+    },
+    "564007ac354e4662a62cc4d6352dc494": {
+      "status": "PASSED",
+      "latency_ms": 0.0119835,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 4.543054103851318
+    },
+    "ae4219a95f044f45bd10e17ab63c6e8f": {
+      "status": "PASSED",
+      "latency_ms": 0.011263,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 36.83430480957031
+    },
+    "232ed014bafc4835b9881bb308c659b0": {
+      "status": "PASSED",
+      "latency_ms": 0.011232,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 17.79499626159668
+    },
+    "7a389715dcc3479e9b0512309f9d1d56": {
+      "status": "PASSED",
+      "latency_ms": 0.011328,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 19.300762176513672
+    },
+    "5096e459ce3f4cdf82773ce1a0c73c8a": {
+      "status": "PASSED",
+      "latency_ms": 0.0119515,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 13.484556198120117
+    },
+    "d57eb9e19f0642e8af9bd76ad0823303": {
+      "status": "PASSED",
+      "latency_ms": 0.0112,
+      "max_abs_error": 0.0078125,
+      "max_rel_error": 2.204681873321533
+    },
+    "2207f0fdc96347c59d106e4976cfad57": {
+      "status": "PASSED",
+      "latency_ms": 0.0113445,
+      "max_abs_error": 0.015625,
+      "max_rel_error": 26.899124145507812
+    }
+  }
+}
