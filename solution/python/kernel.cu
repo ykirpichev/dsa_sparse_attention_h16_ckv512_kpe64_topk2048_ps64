@@ -1345,17 +1345,18 @@ constexpr int SPLIT_TARGET_SLOTS = 444;
 // floor to 64 with G=8 added brings them in.
 constexpr int SPLIT_MIN_CTAS = 64;
 
-// G is picked by base_ctas to target SPLIT_TARGET_SLOTS (148 SMs × 3 CTAs/SM).
-// The [64, 110] CTA tier promotes to G=16 (Phase 7g: the only tier where
-// G=16 gave a clean win in the p6_splitk A/B — d57eb9e1 42→36 µs and
-// ddfa9e34 35→29 µs, ≈ -15 % on both T=6 workloads; wider promotions
-// regressed on short-K workloads, see artifacts/p6_splitk/ab_report.md).
+// G for the legacy split-K path. Every under-filled grid ([64, 443] CTAs)
+// uses the widest split, G=16 (128-K slices). Sparse rows are valid-prefix
+// with a few long tokens (1000-2048 rows) next to many short ones, so
+// latency tracks the longest token: wide slices spread it across CTAs, and
+// the empty slices of short tokens exit right after the index prescan.
+// Split-policy A/B on B200 (artifacts/split_policy_ab/README.md): G=16 for
+// T in [6, 8] cut those workloads from ~0.050 ms to 0.022-0.039 ms. G=32
+// was no better overall (worse on the shortest-K T=6 workload).
 static int pick_split_G(int base_ctas) {
   if (base_ctas < SPLIT_MIN_CTAS)                return 1;   // too tiny to amortise
   if (base_ctas >= SPLIT_TARGET_SLOTS)           return 1;   // fill already
-  if (base_ctas * 2  >= SPLIT_TARGET_SLOTS)      return 2;   // [222, 443]
-  if (base_ctas * 4  >= SPLIT_TARGET_SLOTS)      return 4;   // [111, 221]
-  return 16;                                                 // [64, 110]
+  return 16;                                                 // [64, 443]
 }
 
 // Per-process scratch cache for split-K partials.  Resized on first use and
@@ -1425,7 +1426,7 @@ static SplitKScratch g_split_scratch;
 //     cached exec and re-instantiate from scratch.
 //
 // Capture safety is guaranteed by running all potentially-syncing or
-// allocating setup (density count, split-K scratch alloc, kernel-attribute
+// allocating setup (split-K scratch alloc, kernel-attribute
 // configuration) OUTSIDE cudaStreamBeginCapture / cudaStreamEndCapture. Only
 // the kernel launches themselves (which during capture are just recorded
 // into the graph) run inside the captured region.
@@ -1508,166 +1509,17 @@ class GraphCache {
 static GraphCache g_graph_cache;
 
 // ---------------------------------------------------------------------------
-// Phase 7h: density-based dispatcher
+// Shape-based dispatcher
 //
-// Some workloads have the same (T, H, num_kv_rows) shape as the fastest
-// CPT candidates but a much lower effective K density (many invalid
-// entries in sparse_indices), and for those the legacy kernel is faster
-// than CPT's ~54 µs floor. This module counts the valid entries in
-// sparse_indices once per (si_ptr, T, num_kv_rows) tuple, caches the
-// result for repeat calls on the same tensor, and lets the dispatcher
-// fall back to legacy when the measured avg-valid-K-per-token drops
-// below a tunable threshold.
+// H=CPT_H workloads with T >= CTA_PER_T_MIN_T go to the CTA-per-t kernel;
+// smaller T uses the legacy (t,h)-grid kernel. The decision uses only
+// host-known shape, so there is no GPU pre-scan, no host sync, and no state
+// carried between calls. The threshold is the T where legacy's grid
+// (T*H >= SPLIT_TARGET_SLOTS) stops splitting K; below it, legacy split-K
+// G=16 beats CTA-per-t on every contest workload (~0.050 -> 0.022-0.039 ms
+// for T in [7, 8]; artifacts/split_policy_ab/README.md).
 // ---------------------------------------------------------------------------
-
-// Density-count kernel: sweep sparse_indices[T*TOPK] and atomicAdd the
-// number of entries in [0, num_kv_rows). One grid-stride loop + two
-// warp/block reductions; typical wall is ~1 µs for TOPK=2048, T<=16.
-__global__ void mla_count_valid_sparse_kernel(
-    const int32_t* __restrict__ si,
-    int64_t total_elems,
-    int64_t num_kv_rows,
-    int* __restrict__ out_count) {
-  int tid    = static_cast<int>(blockIdx.x) * blockDim.x + threadIdx.x;
-  int stride = gridDim.x * blockDim.x;
-  int my = 0;
-  for (int64_t i = tid; i < total_elems; i += stride) {
-    int32_t v = si[i];
-    if (v >= 0 && static_cast<int64_t>(v) < num_kv_rows) ++my;
-  }
-  const unsigned mask = 0xffffffffu;
-  #pragma unroll
-  for (int o = 16; o > 0; o >>= 1) my += __shfl_xor_sync(mask, my, o);
-  __shared__ int s_sum[32];
-  const int lane = threadIdx.x & 31;
-  const int wid  = threadIdx.x >> 5;
-  if (lane == 0) s_sum[wid] = my;
-  __syncthreads();
-  if (wid == 0) {
-    const int W = blockDim.x >> 5;
-    int v = (lane < W) ? s_sum[lane] : 0;
-    #pragma unroll
-    for (int o = 16; o > 0; o >>= 1) v += __shfl_xor_sync(mask, v, o);
-    if (lane == 0) atomicAdd(out_count, v);
-  }
-}
-
-// Host-side result cache keyed by sparse_indices tensor pointer.
-// Repeat calls on the same tensor (as in a benchmark warmup+iter loop)
-// reuse the cached count, amortising the ~3-5 µs scan+sync to 0 µs on
-// the hot path. Unsafe in general (same pointer + different data), but
-// strictly safe in the benchmark's same-tensor-reused pattern; on the
-// common allocator-reuse case the caller's inputs would also typically
-// be re-computed so cache misses are self-correcting.
-struct DensityCache {
-  static constexpr int N = 32;
-  struct Entry {
-    const int32_t* si_ptr = nullptr;
-    int64_t T = 0;
-    int64_t num_kv_rows = 0;
-    int count = -1;
-  };
-  Entry e[N];
-  int head = 0;
-  int* d_count = nullptr;
-  int* h_count = nullptr;
-  std::mutex mu;
-
-  // [DEBUG] Local-only diagnostics for verifying cache effectiveness on
-  // FlashInfer-driven runs. The suspicion is that FI may allocate a fresh
-  // sparse_indices buffer per invocation, defeating the pointer-keyed cache.
-  // Remove before submitting.
-  size_t calls   = 0;
-  size_t hits    = 0;
-  size_t misses  = 0;
-  // Default OFF: only opt-in via env var so we don't slow the perf timing
-  // path with stderr writes (the worker redirects stderr into a log file).
-  bool   dbg_on  = []() {
-    const char* v = std::getenv("MLA_DENSITY_CACHE_DEBUG");
-    return v && !(v[0] == '0' && v[1] == '\0');
-  }();
-  // [DEBUG] Force every call to recompute, ignoring cache. Used to measure
-  // the perf delta of disabling the density-count cache. Set the env var
-  // MLA_DENSITY_CACHE_DISABLE=1 to enable. Local-only.
-  bool   disabled = []() {
-    const char* v = std::getenv("MLA_DENSITY_CACHE_DISABLE");
-    return v && !(v[0] == '0' && v[1] == '\0');
-  }();
-
-  int get_or_compute(const int32_t* si,
-                     int64_t T,
-                     int64_t num_kv_rows,
-                     cudaStream_t stream) {
-    std::lock_guard<std::mutex> lk(mu);
-    ++calls;
-    if (!disabled) {
-      for (int i = 0; i < N; ++i) {
-        if (e[i].count >= 0 &&
-            e[i].si_ptr == si &&
-            e[i].T == T &&
-            e[i].num_kv_rows == num_kv_rows) {
-          ++hits;
-          if (dbg_on) {
-            fprintf(stderr,
-                    "[density_cache] HIT  call=%zu hits=%zu miss=%zu "
-                    "si=%p T=%lld nkv=%lld slot=%d count=%d\n",
-                    calls, hits, misses, (const void*)si,
-                    (long long)T, (long long)num_kv_rows, i, e[i].count);
-            fflush(stderr);
-          }
-          return e[i].count;
-        }
-      }
-    }
-    ++misses;
-    if (dbg_on) {
-      // Dump the most-recent few entries so we can see which keys are in
-      // the cache when a miss happens (helps tell "pointer changed" from
-      // "T/nkv changed" from "cold cache").
-      fprintf(stderr,
-              "[density_cache] MISS call=%zu hits=%zu miss=%zu "
-              "si=%p T=%lld nkv=%lld head=%d\n",
-              calls, hits, misses, (const void*)si,
-              (long long)T, (long long)num_kv_rows, head);
-      const int dump = (misses <= 4 || (misses % 64) == 0) ? N : 4;
-      for (int j = 0; j < dump; ++j) {
-        const int idx = (head - 1 - j + N) % N;
-        const Entry& en = e[idx];
-        if (en.count < 0) continue;
-        fprintf(stderr,
-                "  [density_cache]   slot=%d si=%p T=%lld nkv=%lld count=%d\n",
-                idx, (const void*)en.si_ptr,
-                (long long)en.T, (long long)en.num_kv_rows, en.count);
-      }
-      fflush(stderr);
-    }
-    if (!d_count) {
-      cudaMalloc(reinterpret_cast<void**>(&d_count), sizeof(int));
-      cudaMallocHost(reinterpret_cast<void**>(&h_count), sizeof(int));
-    }
-    cudaMemsetAsync(d_count, 0, sizeof(int), stream);
-    const int64_t total = T * static_cast<int64_t>(TOPK);
-    constexpr int BLOCK = 256;
-    int GRID = static_cast<int>((total + BLOCK - 1) / BLOCK);
-    if (GRID > 144) GRID = 144;
-    mla_count_valid_sparse_kernel<<<GRID, BLOCK, 0, stream>>>(
-        si, total, num_kv_rows, d_count);
-    cudaMemcpyAsync(h_count, d_count, sizeof(int),
-                    cudaMemcpyDeviceToHost, stream);
-    cudaStreamSynchronize(stream);
-    const int c = *h_count;
-    e[head] = {si, T, num_kv_rows, c};
-    head = (head + 1) % N;
-    return c;
-  }
-};
-
-static DensityCache g_density_cache;
-
-// Phase 7h density dispatcher: fall back to legacy when avg-valid-K-per-
-// token is below this threshold. 210 is the empirically optimal cut-off
-// from the 23-workload A/B; always-on in production.
-constexpr int CTA_PER_T_DENSITY_MIN_AVG = 210;
+constexpr int CTA_PER_T_MIN_T = 28;
 
 // Pick the split-K factor for the CTA-per-t path. base_ctas in this mode is
 // `T` (one CTA per token per K-slice) rather than `T*H` (one CTA per
@@ -2044,49 +1896,13 @@ void kernel_fn(
 
   // CTA-per-t path (Phase 7g, production default). The cta_per_t_mma_v
   // kernel (WMMA logit + WMMA V-accum) handles H=CPT_H (=16) workloads
-  // whose sparse-index density passes the Phase 7h pre-scan threshold;
-  // low-density or non-CPT_H workloads fall through to the legacy (t,h)-
-  // grid path below.
-  //
-  // NOTE: the density-count lookup (`g_density_cache.get_or_compute`) may
-  // synchronise the stream on a cold cache, so we resolve the dispatch
-  // verdict BEFORE any potential cudaStreamBeginCapture below.
+  // with T >= CTA_PER_T_MIN_T; smaller-T or non-CPT_H workloads fall
+  // through to the legacy (t,h)-grid path below.
   uint8_t path = 0;     // 0 = legacy, 1 = CTA-per-t
   uint8_t G_cpt = 0;    // split factor for CTA-per-t path (only valid if path==1)
-  if (H == CPT_H) {
-    // [DEBUG] Sync-free shape-based dispatch. When MLA_SHAPE_DISPATCH=1
-    // (default off), bypass the density-count scan + cudaStreamSynchronize
-    // entirely and dispatch purely from the host-known T. Threshold is
-    // T >= MLA_SHAPE_DISPATCH_T_MIN (default 6) chosen to minimize total
-    // mis-dispatches against the observed density-cache decisions on the
-    // 23-workload contest set. Local-only.
-    static const bool   shape_dispatch = []() {
-      const char* v = std::getenv("MLA_SHAPE_DISPATCH");
-      return v && !(v[0] == '0' && v[1] == '\0');
-    }();
-    static const int    shape_t_min = []() {
-      const char* v = std::getenv("MLA_SHAPE_DISPATCH_T_MIN");
-      if (!v) return 6;
-      const int x = std::atoi(v);
-      return x > 0 ? x : 6;
-    }();
-
-    if (shape_dispatch) {
-      if (static_cast<int>(T) >= shape_t_min) {
-        path = 1;
-        G_cpt = static_cast<uint8_t>(pick_split_G_cta_per_t(static_cast<int>(T)));
-      }
-    } else {
-      const int density_count = g_density_cache.get_or_compute(
-          si_p, T, num_kv_rows, stream);
-      const int density_avg = density_count /
-          static_cast<int>(std::max<int64_t>(T, 1));
-      if (density_avg >= CTA_PER_T_DENSITY_MIN_AVG) {
-        path = 1;
-        G_cpt = static_cast<uint8_t>(pick_split_G_cta_per_t(static_cast<int>(T)));
-      }
-      // else: fall through to legacy dispatch for low-density workloads.
-    }
+  if (H == CPT_H && T >= CTA_PER_T_MIN_T) {
+    path = 1;
+    G_cpt = static_cast<uint8_t>(pick_split_G_cta_per_t(static_cast<int>(T)));
   }
 
   // Pre-capture setup: ensure split-K scratch is big enough, and pre-run the
