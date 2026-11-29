@@ -1,38 +1,57 @@
-# CUDA port of the fused Triton kernel (`run_fused`)
+# CUDA fused: single-launch cluster kernel (`solution/cuda_fused/`)
 
-`solution/python/mla_fused.cuh` + host dispatch in `kernel.cu` (`run_fused`,
-`solution.py::run_fused`). Same plan as Triton `kernel.py::_fused` (one
-launch, 16 CTAs per token, keys split by stride, direct path for short
-tokens), rebuilt around thread-block clusters: partials go CTA-to-CTA over
-DSMEM and a hardware cluster barrier replaces the global spin counter.
+The previous submission stays as it was in `solution/python/` (multi-kernel
+CUDA, `config.toml` still points there). The new version is a self-contained
+solution in `solution/cuda_fused/`:
 
-## Final result (`final.log`, Modal B200, official timer: 5 warmup, 50 iters, CUPTI)
+| file | |
+|---|---|
+| `mla_fused.cuh` | the kernel (`fused_kernel<Cfg, G>`), configs `CfgWide` / `CfgDense`, launch helpers |
+| `binding.cu` | Torch extension: shape-only config choice, `run`, `run_choice`, `info` |
+| `solution.py` | JIT-compiles `binding.cu` for sm_100a; DPS entry `run` |
+
+Same plan as the Triton `kernel.py::_fused` (one launch, 16 CTAs per token,
+keys split by stride, direct path for short tokens), rebuilt around
+thread-block clusters: partials go CTA-to-CTA over DSMEM, and a hardware
+cluster barrier replaces the global spin counter.
+
+### Using it
+
+    modal run scripts/run_modal.py --source-dir cuda_fused     # contest-style benchmark
+    python scripts/pack_solution.py --source-dir cuda_fused    # solution.json from it
+    modal run scripts/compare_fused.py                         # previous CUDA vs fused vs Triton
+
+To submit it, set `source_dir = "cuda_fused"` under `[build]` in config.toml
+(`language = "python"`, `entry_point = "solution.py::run"` stay the same).
+
+## Final result (`compare_clean.log`, Modal B200, official timer: 5 warmup, 50 iters, CUPTI)
 
 | | mean | geomean vs Triton fused | faster than Triton on |
 |---|---:|---:|---:|
-| old CUDA submission (`run`) | 30.6 us | 2.60x | 1 / 23 |
-| Triton fused (`readable` branch) | 8.59 us | 1.00x | - |
-| **CUDA fused (`run_fused`)** | **8.08 us** | **0.938x** | **16 / 23** |
+| previous CUDA submission (`solution/python`) | 30.6 us | 2.57x | 1 / 23 |
+| Triton fused (`readable` branch) | 8.68 us | 1.00x | - |
+| **CUDA fused (`solution/cuda_fused`)** | **8.02 us** | **0.923x** | **18 / 23** |
 
-All 23 workloads PASS, max abs error 1.56e-2, the same as both baselines.
-Against the old submission this is a geomean of 0.36x (up to 6x faster on dense calls).
+All 23 workloads PASS with max abs error 1.56e-2, the same as both baselines.
+Against the previous submission the geomean is 0.36x (2.8x faster; up to 6.4x on dense calls).
+`final.log` is the same measurement from before the cleanup (0.938x, 16/23).
 
-Still slower: 2-token calls with 33-63 keys (`0a63b87b`, `b7668cfd`, ~0.6 us) and
-`68d6817d` (0.4 us), all on the direct path; T=8 calls with a 2048-key token are
-within ±0.5 us.
+Still slower than Triton: the 2-token calls with 33-63 keys (`0a63b87b`, `b7668cfd`,
+~0.4 us) and `68d6817d` (0.4 us), all on the direct path. Two T=8 calls with a
+2048-key token are within 0.4 us.
 
 ## Config choice (shape-only, no data inspection)
 
-`kernel.cu` compiles three configs into separate namespaces:
-
-| cfg | tiles | CTAs/SM | co-resident 16-CTA clusters |
+| config | tiles | CTAs/SM | co-resident 16-CTA clusters |
 |---|---|---|---|
-| 0 | 16 keys x 3 | 2 | 14 |
-| 1 | 32 keys x 3 | 1 | 7 |
-| 2 | 32 keys x 2, recv buffer in Q | 2 | 14 |
+| `CfgWide` | 32 keys x 3 | 1 | 7 |
+| `CfgDense` | 32 keys x 2, receive buffer in Q | 2 | 14 |
 
-Auto: cfg 1 when `T <= 7` (every cluster fits at once), else cfg 2.
-`round4.log` has all three configs on all workloads; the policy is within 1% of the best-of-three oracle.
+`binding.cu` uses `CfgWide` while `T` is at most its co-resident cluster count
+(7 on B200), and `CfgDense` otherwise. Any T is correct, because extra
+clusters queue. `round4.log` has the three candidate configs measured during
+development (c0, a 16-key x3 2-CTA/SM config, was dropped); the policy is
+within 1% of the best-of-three oracle.
 
 ## How it got there (probe logs here)
 
@@ -50,6 +69,11 @@ Tried and dropped: TMA bulk gather (slower than cp.async here), fp32 or 8 B DSME
 pushes, pulling partials over DSMEM, and a 64-key tile at 1 CTA/SM (good on mixed
 calls, bad on uniform T=8).
 
-Tools: `scripts/compare_fused.py` (official-timer A/B), `scripts/fused_probe.py`
-(synthetic shapes, CUPTI, per-phase `%globaltimer` marks), `scripts/mma_bench.py`,
-`scripts/fused_sass.py`, `scripts/inspect_workloads.py`.
+Development logs: `round*.log` and `probe*.log`, written by earlier versions of
+the scripts (the per-phase `%globaltimer` marks were removed in the cleanup).
+
+Tools: `scripts/compare_fused.py` (official-timer A/B of the three solutions),
+`scripts/fused_probe.py` (synthetic shapes, CUPTI, fp32 reference),
+`scripts/mma_bench.py` (mma.sync / ldmatrix / barrier latency),
+`scripts/fused_sass.py` (SASS dump), `scripts/inspect_workloads.py`
+(index-row layout of the contest workloads).

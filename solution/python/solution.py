@@ -83,37 +83,3 @@ def run(q_nope, q_pe, ckv_cache, kpe_cache, sparse_indices, sm_scale, out, lse):
         out,
         lse,
     )
-
-
-def run_fused(q_nope, q_pe, ckv_cache, kpe_cache, sparse_indices, sm_scale, out, lse):
-    """Single-launch cluster kernel (``mla_fused.cuh``); same DPS contract as ``run``."""
-    _load_ext().run_fused(
-        q_nope,
-        q_pe,
-        ckv_cache,
-        kpe_cache,
-        sparse_indices,
-        float(sm_scale),
-        out,
-        lse,
-    )
-
-
-def _run_cfg(cfg, q_nope, q_pe, ckv_cache, kpe_cache, sparse_indices, sm_scale, out, lse):
-    _load_ext().run_fused_cfg(q_nope, q_pe, ckv_cache, kpe_cache, sparse_indices,
-                              float(sm_scale), out, lse, cfg, 0)
-
-
-def run_fused_c0(*args):
-    """16-key tiles x3, 2 CTAs/SM."""
-    _run_cfg(0, *args)
-
-
-def run_fused_c1(*args):
-    """32-key tiles x3, 1 CTA/SM."""
-    _run_cfg(1, *args)
-
-
-def run_fused_c2(*args):
-    """32-key tiles x2, 2 CTAs/SM, receive buffer aliases Q."""
-    _run_cfg(2, *args)

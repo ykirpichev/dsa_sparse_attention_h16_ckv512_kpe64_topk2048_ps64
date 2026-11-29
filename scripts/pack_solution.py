@@ -31,8 +31,14 @@ def load_config() -> dict:
         return tomllib.load(f)
 
 
-def pack_solution(output_path: Path = None) -> Path:
-    """Pack solution files into a Solution JSON."""
+def pack_solution(output_path: Path = None, source_dir: str = None) -> Path:
+    """Pack solution files into a Solution JSON.
+
+    ``source_dir`` (relative to ``solution/``) overrides ``[build] source_dir``
+    in config.toml, which in turn overrides the per-language default, e.g.
+    ``cuda_fused`` packs the single-launch cluster kernel instead of
+    ``solution/python``.
+    """
     config = load_config()
 
     solution_config = config["solution"]
@@ -41,8 +47,11 @@ def pack_solution(output_path: Path = None) -> Path:
     language = build_config["language"]
     entry_point = build_config["entry_point"]
 
-    # Determine source directory based on language
-    if language == "triton":
+    # Determine source directory: explicit override, [build] source_dir, or by language
+    source_dir = source_dir or build_config.get("source_dir")
+    if source_dir:
+        source_dir = PROJECT_ROOT / "solution" / source_dir
+    elif language == "triton":
         source_dir = PROJECT_ROOT / "solution" / "triton"
     elif language == "cuda":
         source_dir = PROJECT_ROOT / "solution" / "cuda"
@@ -97,10 +106,16 @@ def main():
         default=None,
         help="Output path for solution.json (default: ./solution.json)"
     )
+    parser.add_argument(
+        "--source-dir",
+        default=None,
+        help="Directory under solution/ to pack (default: [build] source_dir or by language), "
+             "e.g. cuda_fused",
+    )
     args = parser.parse_args()
 
     try:
-        pack_solution(args.output)
+        pack_solution(args.output, args.source_dir)
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)

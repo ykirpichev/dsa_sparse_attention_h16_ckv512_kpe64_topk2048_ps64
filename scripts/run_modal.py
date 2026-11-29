@@ -117,12 +117,16 @@ def print_results(results: dict):
 
 
 @app.local_entrypoint()
-def main():
-    """Pack solution and run benchmark on Modal."""
+def main(source_dir: str = ""):
+    """Pack solution and run benchmark on Modal.
+
+    ``--source-dir cuda_fused`` benchmarks solution/cuda_fused instead of the
+    directory config.toml selects.
+    """
     from scripts.pack_solution import pack_solution
 
     print("Packing solution from source files...")
-    solution_path = pack_solution()
+    solution_path = pack_solution(source_dir=source_dir or None)
 
     print("\nLoading solution...")
     solution = Solution.model_validate_json(solution_path.read_text())
