@@ -3,7 +3,12 @@
 Author: Yury Kirpichev / Team Wombat  
 Track: `dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64`  
 Submission tags: `submission-v1`, `submission-final`, `submission-final-v2`  
-Final solution: `wombat_dsa_sparse_mla_sm100a_final`
+Solution: `wombat_dsa_sparse_mla_sm100a_final`
+
+The kernel design and results below describe the current `main`. The
+chronology, the contest-era measurements and the post-deadline note are
+kept as history; the code at the last submission is tag
+`submission-final-v2`.
 
 ## Headline Summary
 
@@ -12,13 +17,13 @@ Final solution: `wombat_dsa_sparse_mla_sm100a_final`
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Track             | `dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64`                                                                                                             |
 | Hardware          | NVIDIA B200 / `sm_100a` (BF16, FP32 LSE)                                                                                                                          |
-| Tag               | `submission-final-v2` (commit `de475b9`)                                                                                                                          |
+| Code              | `main` (last submission: `submission-final-v2`, commit `de475b9`)                                                                                                 |
 | Workloads         | 23 / 23, `abs_err <= 1.56e-2`                                                                                                                                     |
-| vs PyTorch ref    | 126.03x (unclear if cupti-timed; needs remeasurement)                                                                                                             |
-| vs FlashInfer     | 14.18x (unclear if cupti-timed; needs remeasurement)                                                                                                              |
-| Aggregate latency | 0.719 ms (vs 6.793 ms FlashInfer, 66.079 ms PyTorch)                                                                                                              |
-| Latency band      | 0.003 ms - 0.052 ms                                                                                                                                               |
-| Source files      | `solution/python/solution.py`, `solution/python/kernel.cu`                                                                                                        |
+| vs PyTorch ref    | 151.0x aggregate (0.466 ms vs 70.38 ms; `scripts/run_modal.py`, `artifacts/kernel_cleanup/README.md`)                                                             |
+| vs FlashInfer     | not remeasured on `main`; 14.18x at `submission-final-v2` (0.719 ms vs 6.793 ms)                                                                                  |
+| Aggregate latency | 0.466 ms (0.719 ms at `submission-final-v2`)                                                                                                                      |
+| Latency band      | 0.004 ms - 0.038 ms                                                                                                                                               |
+| Source files      | `solution/python/solution.py`, `solution/python/kernel.cu` (alternative: `solution/cuda_fused/`)                                                                  |
 | Methodology       | Agent-assisted (Cursor + LLM agents); all decisions and commits owned by the human author. See "AI / Agent-Assisted Development Disclosure" after the References. |
 
 
@@ -67,16 +72,15 @@ exactly once. **(2) BF16 only at the output boundary.** Storing
 intermediate logits or split-K partials in BF16 caused intermittent
 abs-error spikes; the final split-K path therefore uses FP32 partial
 buffers and converts to BF16 only on the final write. **(3) Treat the
-workload set as shape/density families, not one regime.** The final
-submission keeps three correct paths - legacy per-`(T,H)` grid, split-K
-for underfilled grids, and a CTA-per-token path that batches all 16 heads
-in one CTA - and a GPU-side sparse-index density pre-scan dispatches
-between the CTA-per-token and legacy paths. Both paths recompute the
-output and LSE from the current input tensors on every call.
+workload set as shape families, not one regime.** The kernel keeps three
+correct paths - legacy per-`(T,H)` grid, split-K for underfilled grids,
+and a CTA-per-token path that batches all 16 heads in one CTA - and picks
+one from the input shapes alone. Every path recomputes the output and LSE
+from the current input tensors on every call.
 
 ## Chronological Optimization Story
 
-The repo history clusters into eight phases (kept in green, reverted in red):
+The repo history clusters into nine phases (kept in green, reverted in red):
 
 ```mermaid
 flowchart LR
@@ -88,12 +92,13 @@ flowchart LR
     P5[Phase 5<br/>CTA-per-token<br/>WMMA path]
     P6[Phase 6<br/>FP32 split-K partials<br/>and density gate]
     P7[Phase 7<br/>Torch JIT packaging<br/>and CUDA graph cache]
+    P8[Phase 8<br/>Post-contest: shape<br/>dispatch, split policy]
 
-    P0 --> P1 --> P2 --> P3 --> P4 --> P5 --> P6 --> P7
+    P0 --> P1 --> P2 --> P3 --> P4 --> P5 --> P6 --> P7 --> P8
 
     classDef kept fill:#dff5dd,stroke:#3a8f3a,color:#000
     classDef rejected fill:#f8d7d2,stroke:#a44,color:#000
-    class P0,P1,P3,P5,P6,P7 kept
+    class P0,P1,P3,P5,P6,P7,P8 kept
     class P2,P4 rejected
 ```
 
@@ -153,28 +158,39 @@ cache was then added around the launch topology (capture ->
 `cudaGraphExecUpdate` -> launch); a cleanup pass removed debug env-var
 plumbing so `submission-final-v2` ships the unconditional graph-cache path.
 
+Phase 8 came after the contest. The density pre-scan and its host-side
+cache were replaced by a shape rule (see the post-deadline note), which
+gave 0.704 ms in total. Sparse rows turned out to be a valid prefix, and
+calls with T >= 6 mix one or two 1000-2048-key tokens with many short
+ones, so latency follows the longest token. Splitting every underfilled
+legacy grid 16 ways and starting CTA-per-token at `T >= 28` brought the
+total to 0.467 ms (`artifacts/split_policy_ab/README.md`). A cleanup pass
+then cut `kernel.cu` from 2092 to about 1600 lines with unchanged
+latency. Separately, `solution/cuda_fused/` holds a single-launch kernel
+in which the 16 CTAs of a token form one thread-block cluster and merge
+partials over DSMEM. It is not selected in `config.toml`; its numbers are
+in `artifacts/cuda_fused/README.md`.
+
 ## Final Kernel Design
 
-The final kernel is a small dispatcher plus specialized CUDA kernels. The
-host wrapper validates tensors, computes the flat KV row count, converts
-`sm_scale` into base-2 scale, picks a path, sizes scratch buffers, and
-launches through the CUDA graph cache. `solution.py` has no runtime
-dependencies beyond PyTorch and the JIT build path.
+The kernel is a small dispatcher plus specialized CUDA kernels. The host
+wrapper validates tensors, computes the flat KV row count, converts
+`sm_scale` into base-2 scale, picks a path from the shapes alone, sizes
+scratch buffers, and launches through the CUDA graph cache. There is no
+pre-scan, host sync or state derived from tensor contents. `solution.py`
+has no runtime dependencies beyond PyTorch and the JIT build path.
 
 ```mermaid
 flowchart LR
-    A["kernel_fn entry"] --> B{"H == 16?"}
-    B -- no --> L["Legacy grid<br/>1 CTA per token,head pair"]
-    B -- yes --> D["GPU density pre-scan:<br/>avg valid K per token"]
-    D --> E{"avg >= threshold?"}
-    E -- no --> L
-    E -- yes --> C["CTA-per-token path<br/>16 warps, WMMA BF16 to FP32"]
-    L --> S{"base CTA count<br/>fills B200?"}
-    C --> S
-    S -- yes --> K["Single-pass kernel"]
-    S -- no  --> SK["Split-K, G in 2,4,8,16<br/>+ reducer kernel"]
+    A["kernel_fn entry"] --> B{"H == 16<br/>and T >= 28?"}
+    B -- yes --> C["CTA-per-token path<br/>16 warps, WMMA BF16 to FP32<br/>G = 1..16 so T*G >= 222"]
+    B -- no --> S{"T*H in 64..443?"}
+    S -- no --> K["Legacy grid<br/>1 CTA per token,head pair"]
+    S -- yes --> SK["Legacy split-K, G = 16"]
+    C --> R["Reducer kernel if G > 1"]
+    SK --> R
     K --> G["CUDA graph cache:<br/>capture, update, replay"]
-    SK --> G
+    R --> G
     G --> O["Write BF16 out, FP32 LSE<br/>destination-passing style"]
 ```
 
@@ -202,8 +218,10 @@ flowchart LR
 
 
 
-**Split-K.** For grids that underfill B200, a split factor `G` runs `G`
-partial kernels that emit FP32 partial output, max, and normalizer buffers;
+**Split-K.** For grids that underfill B200, `G` CTAs share each token's
+index row (legacy path: `G=16` for 64-443 base CTAs; CTA-per-token: the
+smallest power of two up to 16 with `T*G >= 222`). Each writes FP32
+partial output, max, and normalizer buffers;
 a reducer combines the `G` online-softmax states with the same max/sum
 rescaling identity and writes BF16 output + FP32 LSE. Scratch buffers are
 persistent but overwritten every launch. FP32 partials replaced an earlier
@@ -214,13 +232,9 @@ on the logit and value-accumulation steps. This converts the 16-head batch
 into tensor-core-shaped work while keeping online-softmax state per head.
 MMA scratch and output scratch share shared-memory overlays because their
 lifetimes are disjoint. This was one of the main late-stage wins over the
-scalar per-head path.
-
-**Density pre-scan.** A GPU pre-scan counts valid sparse-index entries and
-selects the CTA-per-token path only when the average valid K is high enough
-to amortize its fixed cost; low-density inputs (e.g. `385742b2`, `4c46a94b`)
-are routed to the legacy path. The selected kernel always recomputes the
-attention output and LSE from the current input tensors.
+scalar per-head path. It is used for `T >= 28`, where the legacy grid
+(`T*H >= 444`) no longer splits K; below that, legacy split-K is faster
+on every contest workload.
 
 **CUDA graph cache.** Keyed by stream, shape, KV row count, scale bits,
 dispatch path, and split factor (no tensor pointers). Each call captures a
@@ -258,23 +272,27 @@ therefore deliberately not "use every Blackwell feature."
 
 ## Validation, Results, and Reproducibility
 
-Correctness was checked continuously through the benchmark harness and final
-Modal B200 runs. The final submitted solution reports all 23 workloads passing.
-The cupti-timed comparison run for `submission-final-v2` reports finite
-latencies for every workload, with the separate benchmark run reporting
-`23/23 PASSED` and `abs_err <= 1.56e-2`. The final output remains within the
-contest tolerances while using BF16 output and FP32 LSE.
+Correctness was checked continuously through the benchmark harness and
+Modal B200 runs. On `main`, `scripts/run_modal.py` reports `23/23 PASSED`,
+`abs_err <= 1.56e-2` and 0.466 ms in total (`artifacts/kernel_cleanup/README.md`).
+At `submission-final-v2`, the cupti-timed comparison run reported finite
+latencies for every workload and a separate benchmark run reported
+`23/23 PASSED` with the same error bound. Output stays within the contest
+tolerances with BF16 output and FP32 LSE.
 
 ### Measurement scope and limitations
 
-Both headline ratios were collected in one Modal invocation on the same
-B200 with the comparison harness configured for `cupti-python`, but it
-has **not been independently verified** that `cupti-python` was actually
+The FlashInfer ratio (14.18x) and the contest-era PyTorch ratio (126.03x)
+were collected in one Modal invocation on the same B200 with the
+comparison harness configured for `cupti-python`, but it has **not been
+independently verified** that `cupti-python` was actually
 active on each side rather than the harness silently falling back to
 CUDA-event timing. Event overhead is significant for sub-10-µs kernels,
 so any side that fell back would inflate the corresponding ratio. **Both
 ratios need to be remeasured** by rerunning with `cupti-python` forced
-and confirming the per-kernel timing backend in the log.
+and confirming the per-kernel timing backend in the log. The 151.0x on
+`main` comes from `scripts/run_modal.py`, whose timing backend was not
+checked either.
 
 The isolated contribution of the in-kernel CUDA graph cache was also
 **not** disambiguated. The `vs prev` column in the comparison report
@@ -285,19 +303,20 @@ cleanup window closed, so a clean cupti-timed A/B was not produced;
 this report does not claim a specific speedup for the graph cache in
 isolation.
 
-Provenance: archived Stage 3 and Phase 5/6/7 logs, comparison reports,
-and graph-cache A/B logs accompany the three milestone tags
-(`submission-v1`, `submission-final`, `submission-final-v2`). The
-final source package is `solution.py` + `kernel.cu` only, with
-`config.toml` declaring `solution.py::run` as the Python DPS entry
-point.
+Provenance: archived Stage 3 and Phase 5-8 logs, comparison reports, and
+graph-cache A/B logs are in `artifacts/`. The source package is
+`solution.py` + `kernel.cu` only, with `config.toml` declaring
+`solution.py::run` as the Python DPS entry point.
 
-In summary, the submission combines memory-traffic reduction, online-softmax
-fusion, split-K, shape/density-aware dispatch, a tensor-core CTA-per-token
+In summary, the kernel combines memory-traffic reduction, online-softmax
+fusion, split-K, shape-only dispatch, a tensor-core CTA-per-token
 path for `H=16`, and CUDA graph replay for launch overhead, passing all 23
 public workloads while remaining self-contained.
 
 ### Post-deadline note: density-count cache disclosure and sync-free re-measurement
+
+This note describes `submission-final-v2`; Phase 8 replaced the density
+pre-scan and its cache with the shape rule.
 
 After the submission deadline a closer look at the host-side density
 pre-scan revealed a design point that is worth disclosing in the interest
@@ -348,70 +367,52 @@ mis-dispatches the original `density_avg >= 210` threshold introduced
 fact 1.6-2x faster). All 23 workloads remain `PASSED` under the shape
 rule.
 
-The recommended cleanup, suitable for any subsequent revision of this
-kernel, is to delete the `DensityCache` infrastructure and replace the
-density-based dispatch block with a one-line shape check:
-
-```cpp
-if (H == CPT_H && T >= 8) {
-  path = 1;
-  G_cpt = static_cast<uint8_t>(pick_split_G_cta_per_t(static_cast<int>(T)));
-}
-```
-
-This removes ~150 LoC, eliminates the `cudaStreamSynchronize` call site,
-removes any reliance on PyTorch caching-allocator behaviour, and is
-unambiguously compliant with the FAQ. The artifact report includes a
-six-configuration A/B (cache on/off, shape `T >= 6/7/8`, always-legacy)
-and the per-workload hit/miss trace from the cache instrumentation that
-makes the analysis above reproducible.
+The artifact report includes a six-configuration A/B (cache on/off,
+shape `T >= 6/7/8`, always-legacy) and the per-workload cache hit/miss trace
+that make the analysis above reproducible.
 
 ## References { .page-break }
 
-All in-repo references below are pinned to the `submission-final-v2` tag
-(commit `de475b9`) of the submission repository:
+Source references below point at `main` of the submission repository
+(the last submission is tag `submission-final-v2`, commit `de475b97`):
 `[ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64)`.
 
 ### Submitted source
 
-1. Final kernel implementation -
-  `[solution/python/kernel.cu](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/blob/submission-final-v2/solution/python/kernel.cu)`.
+1. Kernel implementation -
+  `[solution/python/kernel.cu](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/blob/main/solution/python/kernel.cu)`.
 2. Python entry point and JIT compile flags -
-  `[solution/python/solution.py](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/blob/submission-final-v2/solution/python/solution.py)`.
+  `[solution/python/solution.py](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/blob/main/solution/python/solution.py)`.
 3. Submission manifest (DPS entry point, language) -
-  `[config.toml](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/blob/submission-final-v2/config.toml)`.
+  `[config.toml](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/blob/main/config.toml)`.
 
 ### Contest documentation in the repo
 
 1. Contest rules and submission contract -
-  `[README.md](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/blob/submission-final-v2/README.md)`.
+  `[README.md](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/blob/main/README.md)`.
 2. FAQ (allowed optimizations, persistent buffers, custom compile flags) -
-  `[FAQ.md](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/blob/submission-final-v2/FAQ.md)`.
+  `[FAQ.md](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/blob/main/FAQ.md)`.
 3. Evaluation environment (Docker image, hardware, `cupti-python`) -
-  `[EVALUATION.md](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/blob/submission-final-v2/EVALUATION.md)`.
-4. Submission summary, integrity checklist, kernel architecture -
-  `[SUBMISSION.md](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/blob/submission-final-v2/SUBMISSION.md)`.
+  `[EVALUATION.md](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/blob/main/EVALUATION.md)`.
+4. Submission email for `submission-final` (summary, integrity checklist) -
+  `[SUBMISSION.md](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/blob/main/SUBMISSION.md)`.
 
 ### Tags and commit history
 
 1. Tag `submission-v1` (early clean baseline) -
-  `[7e1a3497](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/releases/tag/submission-v1)`.
+  `[60192e49](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/releases/tag/submission-v1)`.
 2. Tag `submission-final` (Torch-extension final kernel before graph-cache
   cleanup) -
-   `[7d585157](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/releases/tag/submission-final)`.
+  `[fc4c1fc5](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/releases/tag/submission-final)`.
 3. Tag `submission-final-v2` (cleaned graph-cache branch, this submission) -
-  `[b4f055b1](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/releases/tag/submission-final-v2)`.
+  `[de475b97](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/releases/tag/submission-final-v2)`.
 4. Full chronological history -
-  `[git log --all --decorate --date=short](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/commits/submission-final-v2)`.
+  `[git log --all --decorate --date=short](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/commits/main)`.
 
 ### Performance and correctness artifacts
 
-> Note: the `artifacts/` directory was not committed at the
-> `submission-final-v2` tag. To make the links below resolve, either commit
-> the artifacts to a follow-up branch (for example `reports/submission-final-v2`)
-> and update the URLs to that branch, or attach the relevant files to a
-> GitHub release for the tag. The paths below are the canonical paths in the
-> working tree.
+`artifacts/` is not part of the `submission-final-v2` tag; the paths below
+are on `main`.
 
 1. Final cupti-timed comparison report (vs PyTorch ref and FlashInfer
   baseline, same Modal invocation) -
@@ -429,8 +430,12 @@ All in-repo references below are pinned to the `submission-final-v2` tag
   `artifacts/`.
 7. Post-deadline density-cache vs sync-free shape-dispatch A/B
   (six-configuration B200 sweep, per-workload latency table, cache
-  hit/miss trace, and recommended cleanup) -
+  hit/miss trace) -
   `artifacts/density_cache_vs_shape_dispatch/REPORT.md`.
+8. Phase 8 (after the contest) -
+  `artifacts/shape_dispatch_default/README.md`,
+  `artifacts/split_policy_ab/README.md`, `artifacts/kernel_cleanup/README.md`,
+  `artifacts/cuda_fused/README.md`.
 
 ### External references
 
@@ -456,4 +461,4 @@ All in-repo references below are pinned to the `submission-final-v2` tag
 
 ## AI / Agent-Assisted Development Disclosure
 
-Agent-assisted (Cursor + Claude/GPT-family LLMs); direction and acceptance criteria were human, all changes were accepted on measured B200 numbers. Full statement: `[REPORT_AI_DISCLOSURE.md](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/blob/reports/submission-final-v2-draft/REPORT_AI_DISCLOSURE.md)`.
+Agent-assisted (Cursor + Claude/GPT-family LLMs); direction and acceptance criteria were human, all changes were accepted on measured B200 numbers. Full statement: `[REPORT_AI_DISCLOSURE.md](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/blob/main/REPORT_AI_DISCLOSURE.md)`.
