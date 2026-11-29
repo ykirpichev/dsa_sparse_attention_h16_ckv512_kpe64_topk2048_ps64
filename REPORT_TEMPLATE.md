@@ -5,6 +5,9 @@ Track: `dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64`
 Submission tags: `submission-v1`, `submission-final`, `submission-final-v2`  
 Final solution: `wombat_dsa_sparse_mla_sm100a_final`
 
+This write-up describes the code at tag `submission-final-v2`. Changes made
+after the contest are summarised under "Follow-ups after the contest".
+
 ## Headline Summary
 
 
@@ -348,28 +351,36 @@ mis-dispatches the original `density_avg >= 210` threshold introduced
 fact 1.6-2x faster). All 23 workloads remain `PASSED` under the shape
 rule.
 
-The recommended cleanup, suitable for any subsequent revision of this
-kernel, is to delete the `DensityCache` infrastructure and replace the
-density-based dispatch block with a one-line shape check:
+The artifact report includes a six-configuration A/B (cache on/off,
+shape `T >= 6/7/8`, always-legacy) and the per-workload cache hit/miss trace
+that make the analysis above reproducible.
 
-```cpp
-if (H == CPT_H && T >= 8) {
-  path = 1;
-  G_cpt = static_cast<uint8_t>(pick_split_G_cta_per_t(static_cast<int>(T)));
-}
-```
+### Follow-ups after the contest
 
-This removes ~150 LoC, eliminates the `cudaStreamSynchronize` call site,
-removes any reliance on PyTorch caching-allocator behaviour, and is
-unambiguously compliant with the FAQ. The artifact report includes a
-six-configuration A/B (cache on/off, shape `T >= 6/7/8`, always-legacy)
-and the per-workload hit/miss trace from the cache instrumentation that
-makes the analysis above reproducible.
+All on `main`, measured on Modal B200 (items 1-2 with `scripts/run_modal.py`):
+
+1. **Shape-only dispatch.** `DensityCache`, the count kernel and its host
+   sync were removed; H=16 calls with `T >= 8` go to CTA-per-token.
+   23/23 PASSED, sum of latencies 0.704 ms
+   (`artifacts/shape_dispatch_default/README.md`).
+2. **Split policy.** Every under-filled legacy grid (64-443 base CTAs) now
+   uses split-K `G=16`, and CTA-per-token starts at `T >= 28`, where the
+   legacy grid stops splitting. Latency follows the one long token in each
+   call, and the wide split spreads it over more CTAs. Sum 0.467 ms
+   (`artifacts/split_policy_ab/README.md`).
+3. **Code cleanup.** `kernel.cu` shrank from 2092 to about 1600 lines with
+   unchanged dispatch and per-workload latency.
+4. **Single-launch cluster kernel** (`solution/cuda_fused/`, not selected
+   in `config.toml`). The 16 CTAs of a token form one thread-block cluster
+   and merge partials over DSMEM. Under the contest timer (CUPTI) it sums to
+   184 us, against 703 us for the `solution/python` build in the same run
+   (`artifacts/cuda_fused/README.md`). That total matches the version from
+   before the split-policy change, so it is not a comparison with item 2.
 
 ## References { .page-break }
 
-All in-repo references below are pinned to the `submission-final-v2` tag
-(commit `de475b9`) of the submission repository:
+In-repo source references below are pinned to the `submission-final-v2` tag
+(commit `de475b97`) of the submission repository:
 `[ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64)`.
 
 ### Submitted source
@@ -395,23 +406,19 @@ All in-repo references below are pinned to the `submission-final-v2` tag
 ### Tags and commit history
 
 1. Tag `submission-v1` (early clean baseline) -
-  `[7e1a3497](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/releases/tag/submission-v1)`.
+  `[60192e49](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/releases/tag/submission-v1)`.
 2. Tag `submission-final` (Torch-extension final kernel before graph-cache
   cleanup) -
-   `[7d585157](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/releases/tag/submission-final)`.
+  `[fc4c1fc5](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/releases/tag/submission-final)`.
 3. Tag `submission-final-v2` (cleaned graph-cache branch, this submission) -
-  `[b4f055b1](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/releases/tag/submission-final-v2)`.
+  `[de475b97](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/releases/tag/submission-final-v2)`.
 4. Full chronological history -
   `[git log --all --decorate --date=short](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/commits/submission-final-v2)`.
 
 ### Performance and correctness artifacts
 
-> Note: the `artifacts/` directory was not committed at the
-> `submission-final-v2` tag. To make the links below resolve, either commit
-> the artifacts to a follow-up branch (for example `reports/submission-final-v2`)
-> and update the URLs to that branch, or attach the relevant files to a
-> GitHub release for the tag. The paths below are the canonical paths in the
-> working tree.
+`artifacts/` is not part of the `submission-final-v2` tag; the paths below
+are on `main`.
 
 1. Final cupti-timed comparison report (vs PyTorch ref and FlashInfer
   baseline, same Modal invocation) -
@@ -429,8 +436,11 @@ All in-repo references below are pinned to the `submission-final-v2` tag
   `artifacts/`.
 7. Post-deadline density-cache vs sync-free shape-dispatch A/B
   (six-configuration B200 sweep, per-workload latency table, cache
-  hit/miss trace, and recommended cleanup) -
+  hit/miss trace) -
   `artifacts/density_cache_vs_shape_dispatch/REPORT.md`.
+8. Follow-ups after the contest -
+  `artifacts/shape_dispatch_default/README.md`,
+  `artifacts/split_policy_ab/README.md`, `artifacts/cuda_fused/README.md`.
 
 ### External references
 
@@ -456,4 +466,4 @@ All in-repo references below are pinned to the `submission-final-v2` tag
 
 ## AI / Agent-Assisted Development Disclosure
 
-Agent-assisted (Cursor + Claude/GPT-family LLMs); direction and acceptance criteria were human, all changes were accepted on measured B200 numbers. Full statement: `[REPORT_AI_DISCLOSURE.md](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/blob/reports/submission-final-v2-draft/REPORT_AI_DISCLOSURE.md)`.
+Agent-assisted (Cursor + Claude/GPT-family LLMs); direction and acceptance criteria were human, all changes were accepted on measured B200 numbers. Full statement: `[REPORT_AI_DISCLOSURE.md](https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64/blob/main/REPORT_AI_DISCLOSURE.md)`.

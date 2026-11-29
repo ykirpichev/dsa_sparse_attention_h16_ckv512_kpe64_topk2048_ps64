@@ -1,5 +1,9 @@
 # Wombat — DSA Attention Submission
 
+> Archived submission email for tag `submission-final` (commit `fc4c1fc5`).
+> It describes the code at that tag. `REPORT_TEMPLATE.md` covers
+> `submission-final-v2` and the changes made after the contest.
+
 **Subject:** [MLSys26 Contest — DSA Attention] Wombat final submission, tag `submission-final`
 
 Hi FlashInfer-Bench team,
@@ -18,16 +22,16 @@ MLSys 2026 FlashInfer AI Kernel Generation Contest.
 | Repository | `https://github.com/ykirpichev/dsa_sparse_attention_h16_ckv512_kpe64_topk2048_ps64` |
 | Evaluation tag | `submission-final` |
 | Solution name | `wombat_dsa_sparse_mla_sm100a_final` |
-| Commit | Peel of `submission-final` — run `git rev-parse submission-final^{}` |
+| Commit | `fc4c1fc5` (`git rev-parse submission-final^{}`) |
 | Layout | `language = "python"`, `entry_point = "solution.py::run"`, `destination_passing_style = true` |
-| JIT build | `torch.utils.cpp_extension.load(..., extra_cuda_cflags=["-gencode", "arch=compute_100a,code=sm_100a", "-O3", "--use_fast_math", "--expt-relaxed-constexpr", "-std=c++17"], extra_ldflags=["-lcuda"])` |
+| JIT build | `torch.utils.cpp_extension.load(..., extra_cuda_cflags=["-O3", "--use_fast_math", "--expt-relaxed-constexpr", "-std=c++17", "-gencode", "arch=compute_100a,code=sm_100a"])` |
 | Sources | `solution/python/solution.py` (torch JIT wrapper) + `solution/python/kernel.cu` (CUDA + PYBIND11_MODULE) |
 
 `solution.py` compiles `kernel.cu` on first call via the Torch cpp-extension
-path (same machinery the starter-kit `TorchBuilder` uses). `-gencode arch=compute_100a,code=sm_100a`
-is passed explicitly so the sm_100a-only features (TMA gather, `cp.async.bulk.tensor.gather4`,
-fp32 split-K partials) assemble regardless of the evaluator's default SM
-detection. `-lcuda` links the driver API for `cuTensorMapEncodeTiled`.
+path (same machinery the starter-kit `TorchBuilder` uses).
+`-gencode arch=compute_100a,code=sm_100a` is passed explicitly because the
+builders do not set SM targets (FAQ.md); `kernel.cu` stops with an `#error`
+below sm_100.
 
 `scripts/run_modal.py` pins the Modal build image to the same digest as the
 official evaluator environment (`EVALUATION.md`):
@@ -35,9 +39,9 @@ official evaluator environment (`EVALUATION.md`):
 
 ## Kernel summary — "v5_7i" path
 
-B200 / sm_100a-only. Default dispatch is **CTA-per-t with runtime
-sparse-index density pre-scan** (Phase 7h) on top of **fp32 split-K partials**
-(Phase 7i). Enabled paths:
+B200 / sm_100a-only. Default dispatch is **CTA-per-t with a runtime
+sparse-index density pre-scan** on top of **fp32 split-K partials**.
+Enabled paths:
 
 - **CTA-per-t kernel** (`mla_sparse_attn_kernel_cta_per_t_mma_v`) — one CTA per
   token batches all H=16 heads, uses WMMA (`nvcuda::wmma` bf16×bf16→fp32) for
@@ -48,11 +52,9 @@ sparse-index density pre-scan** (Phase 7h) on top of **fp32 split-K partials**
   ~42 µs instead of the 54 µs CPT floor.
 - **fp32 split-K partials** — `O_partial` in HBM is fp32 across all split-K
   reducer kernels, eliminating the `0.03` intermittent `max_abs_error` spikes
-  we saw on two workloads under the previous bf16 partial storage.
-- **Fused partial + reduce** (Phase 6f) — saves the second launch's ~3 µs
-  dispatch overhead on G∈{2,4,8,16} split-K paths.
-- **TMA gather4 descriptors** cached per (tensor-ptr, row-count) for the K/V
-  sparse loads.
+  we saw on two workloads under the previous bf16 partial storage. Split-K
+  runs as a partial kernel followed by a reducer kernel.
+- K/V rows are gathered with `cp.async` into double-buffered shared memory.
 - Online softmax with `max/sum` rescale, per-head.
 
 The legacy per-(T,H) grid kernel is preserved for the small-KV / low-density
@@ -72,7 +74,7 @@ iterations=100, num_trials=5):
   `atol=0.05` tolerance)
 
 Aggregate comparison against the strong baselines (median of 10 repeats, 230
-samples per solution; see `artifacts/final/FINAL_REPORT.md` for the full table):
+samples per solution; see `artifacts/final/final_compare_20260423T131005Z.log`):
 
 | Solution | Mean wall-time | Geomean speedup vs PT | Max speedup | Min speedup | PASS rate |
 |---|---:|---:|---:|---:|---:|
@@ -90,14 +92,14 @@ Key wins over the legacy kernel (v5_fused):
 
 Techniques intentionally NOT adopted (with rationale in `artifacts/`):
 
-- **`tcgen05.mma` (Blackwell UMMA)** — investigated in Phase 6d
-  (`artifacts/p6_splitk/ab_report_6d_tcgen05.md`). Shape mismatch: tcgen05's
+- **`tcgen05.mma` (Blackwell UMMA)** — investigated in Phase 6d.
+  Shape mismatch: tcgen05's
   natural `m64n128k16` expects N ≥ 128; our V-accum is a GEMV with N=1 (1/128
   effective utilization). Kernel is HBM/issue-slot-bound, not compute-bound;
   V-accum compute is ≤0.1% of kernel time.
-- **Full warp-specialisation (WS3)** — correct but regressed on benchmarks
-  (issue-slot starvation in the consumer warps). Implemented and gated OFF
-  behind `MLA_SPARSE_ATTN_WS3=1`.
+- **Full warp-specialisation (WS3)** and **TMA gather** loads — correct but
+  slower (WS3: issue-slot starvation in the consumer warps); removed from
+  `kernel.cu` before this tag.
 
 ## Submission integrity
 
@@ -106,8 +108,8 @@ Techniques intentionally NOT adopted (with rationale in `artifacts/`):
   `destination_passing_style = true`.
 - `solution.json`: packed via `python scripts/pack_solution.py`; contains
   `kernel.cu` + `solution.py` as the only source files.
-- Kernel source has an `#error` guard that refuses to compile for anything
-  other than `__CUDA_ARCH__ == 1000` (sm_100a).
+- Kernel source has an `#error` guard that refuses to compile for
+  `__CUDA_ARCH__ < 1000` (anything before sm_100).
 - `solution.py` is self-contained — only imports are `pathlib`, `torch`, and
   `torch.utils.cpp_extension`; no out-of-tree dependencies.
 
