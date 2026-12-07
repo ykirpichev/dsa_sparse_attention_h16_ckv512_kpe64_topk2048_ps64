@@ -106,7 +106,7 @@ constexpr size_t legacy_shmem(int topk_slice) {
 
 // Dynamic SMEM (bytes) of the CTA-per-t kernel for a slice of `topk_slice`
 // index positions. The 16 KiB logit-MMA scratch is overlaid on the 32 KiB
-// fp32 O scratch, so only the latter is counted. G=1: 96,384 B.
+// fp32 O scratch, so only the latter is counted. G=1: 97,920 B.
 constexpr size_t cpt_shmem(int topk_slice) {
   return sizeof(float) * CPT_H * BK               // s_logits_tile
        + sizeof(__nv_bfloat16) * CPT_H * (D_CK + D_KP)  // s_qn, s_qp
@@ -1281,23 +1281,29 @@ static void with_cpt_G(int G, F&& f) {
 
 static_assert(legacy_shmem(TOPK) <= 48 * 1024, "legacy kernel must fit the default SMEM cap");
 
+static void check_cuda(cudaError_t err, const char* what) {
+  TORCH_CHECK(err == cudaSuccess, what, " failed: ", cudaGetErrorString(err));
+}
+
 // Raise the dynamic-SMEM cap of every kernel we may launch. Runs once, before
-// any capture (cudaFuncSetAttribute is not allowed while capturing).
+// any capture (cudaFuncSetAttribute is not allowed while capturing). A
+// failure throws, which leaves the once_flag unset so the next call retries.
 static void configure_kernel_attrs_once() {
   static std::once_flag once;
   std::call_once(once, [] {
-    cudaFuncSetAttribute(mla_sparse_attn_kernel,
-                         cudaFuncAttributeMaxDynamicSharedMemorySize,
-                         static_cast<int>(legacy_shmem(TOPK)));
-    cudaFuncSetAttribute(mla_split_partial_kernel<LEGACY_SPLIT_G>,
-                         cudaFuncAttributeMaxDynamicSharedMemorySize,
-                         static_cast<int>(legacy_shmem(TOPK / LEGACY_SPLIT_G)));
+    constexpr auto kAttr = cudaFuncAttributeMaxDynamicSharedMemorySize;
+    check_cuda(cudaFuncSetAttribute(mla_sparse_attn_kernel, kAttr,
+                                    static_cast<int>(legacy_shmem(TOPK))),
+               "cudaFuncSetAttribute(legacy)");
+    check_cuda(cudaFuncSetAttribute(mla_split_partial_kernel<LEGACY_SPLIT_G>, kAttr,
+                                    static_cast<int>(legacy_shmem(TOPK / LEGACY_SPLIT_G))),
+               "cudaFuncSetAttribute(legacy split)");
     for (int G : {1, 2, 4, 8, 16}) {
-      with_cpt_G(G, [](auto g) {
+      with_cpt_G(G, [&](auto g) {
         constexpr int G_ = decltype(g)::value;
-        cudaFuncSetAttribute(mla_cta_per_t_kernel<G_>,
-                             cudaFuncAttributeMaxDynamicSharedMemorySize,
-                             static_cast<int>(cpt_shmem(TOPK / G_)));
+        check_cuda(cudaFuncSetAttribute(mla_cta_per_t_kernel<G_>, kAttr,
+                                        static_cast<int>(cpt_shmem(TOPK / G_))),
+                   "cudaFuncSetAttribute(cta_per_t)");
       });
     }
   });
@@ -1427,8 +1433,9 @@ struct GraphKey {
 static_assert(sizeof(GraphKey) == 40, "GraphKey must have no implicit padding (memcmp)");
 
 // Fixed-size cache with round-robin eviction; 32 slots cover the 23
-// evaluator workloads. find() hands out a slot pointer without holding the
-// lock, which is fine under the single-threaded benchmark contract.
+// evaluator workloads. The slot pointer returned by find() is used after the
+// lock is released, which is fine under the single-threaded benchmark
+// contract (the split-K scratch is shared the same way).
 class GraphCache {
  public:
   static constexpr int N = 32;
@@ -1467,10 +1474,6 @@ class GraphCache {
 };
 
 static GraphCache g_graph_cache;
-
-static void check_cuda(cudaError_t err, const char* what) {
-  TORCH_CHECK(err == cudaSuccess, what, " failed: ", cudaGetErrorString(err));
-}
 
 // Records `dispatch` into a graph and launches it on `stream`, reusing the
 // cached executable for `key` when its topology still matches.
@@ -1512,8 +1515,8 @@ static void launch_via_graph(const GraphKey& key, cudaStream_t stream, F&& dispa
   const cudaError_t err = cudaGraphInstantiate(&exec, graph, 0);
   cudaGraphDestroy(graph);  // exec owns its own copy of the topology
   check_cuda(err, "cudaGraphInstantiate");
+  g_graph_cache.insert(key, exec);  // cache owns exec even if the launch throws
   check_cuda(cudaGraphLaunch(exec, stream), "cudaGraphLaunch");
-  g_graph_cache.insert(key, exec);
 }
 
 // ==========================================================================
@@ -1563,7 +1566,7 @@ void kernel_fn(torch::Tensor q_nope, torch::Tensor q_pe, torch::Tensor ckv_cache
   a.T = q_nope.size(0);
   a.H = q_nope.size(1);
   a.num_kv_rows = ckv_cache.numel() / D_CK;
-  if (a.T == 0) return;
+  if (a.T == 0 || a.H == 0) return;  // empty grid: nothing to launch
   a.q_nope = static_cast<const __nv_bfloat16*>(q_nope.data_ptr());
   a.q_pe = static_cast<const __nv_bfloat16*>(q_pe.data_ptr());
   a.ckv = static_cast<const __nv_bfloat16*>(ckv_cache.data_ptr());
