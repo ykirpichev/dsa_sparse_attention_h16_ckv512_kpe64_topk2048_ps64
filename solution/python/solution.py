@@ -35,9 +35,8 @@ _KERNEL_CU = str(_THIS_DIR / "kernel.cu")
 _MODULE_NAME = "wombat_dsa_sparse_mla_sm100a_final"
 
 # NOTE: `-gencode=arch=compute_100a,code=sm_100a` is REQUIRED here; without
-# it nvcc's default SM target on the evaluator host is sm_90 (Hopper), and
-# the kernel's sm_100a-only features (WMMA bf16 mma, fp32 split-K partials,
-# etc.) fail to assemble.
+# it nvcc may pick a pre-Blackwell default target, and kernel.cu stops the
+# build with an #error below sm_100.
 _EXTRA_CUDA_CFLAGS = [
     "-O3",
     "--use_fast_math",
