@@ -1,0 +1,3285 @@
+{
+ "gpu": "NVIDIA B200",
+ "which": [
+  "cuda",
+  "cuda-fused",
+  "thunderkittens",
+  "tilelang-g16-b128",
+  "triton-fused",
+  "triton-tuned"
+ ],
+ "workloads": {
+  "0c23b10c7b7645719517828c12eaa1d2": {
+   "T": 1,
+   "valid_per_token": [
+    2
+   ],
+   "valid_avg": 2,
+   "last_valid_plus1": [
+    2
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 3.552,
+     "mean_us": 3.5749,
+     "min_us": 3.519,
+     "busy_us": 3.552,
+     "host_us": 5.275,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f22mla_sparse_attn_kernelEPK13__nv_bfloat16S2_S2_S2_PKifPS0_Pfll": {
+       "calls": 1.0,
+       "gpu_us": 3.5749
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 3.551,
+     "mean_us": 3.5395,
+     "min_us": 3.391,
+     "busy_us": 3.551,
+     "host_us": 3.785,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi3ELi1ELb0ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 3.5395000000000003
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 4.0,
+     "mean_us": 4.11012,
+     "min_us": 3.904,
+     "busy_us": 4.0,
+     "host_us": 19.119999999999997,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 4.110119999999998
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 5.424,
+     "mean_us": 5.37398,
+     "min_us": 5.024,
+     "busy_us": 5.424,
+     "host_us": 18.2,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 5.373979999999998
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 77.7485,
+     "mean_us": 82.62492,
+     "min_us": 73.268,
+     "busy_us": 25.116500000000002,
+     "host_us": 75.299,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.604793333333334
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 9.601759999999999
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 7.586760000000002
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 45.164,
+     "mean_us": 45.33808,
+     "min_us": 44.753,
+     "busy_us": 45.164,
+     "host_us": 4.155,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 45.33808
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.0077991485595703125,
+     1.9073486328125e-06
+    ],
+    "cuda-fused": [
+     0.0077991485595703125,
+     2.86102294921875e-06
+    ],
+    "triton-fused": [
+     0.0077991485595703125,
+     6.67572021484375e-06
+    ],
+    "triton-tuned": [
+     0.0077991485595703125,
+     6.67572021484375e-06
+    ],
+    "tilelang-g16-b128": [
+     0.0077991485595703125,
+     4.76837158203125e-06
+    ],
+    "thunderkittens": [
+     0.0077991485595703125,
+     6.198883056640625e-06
+    ]
+   }
+  },
+  "9d4a5f21268e484ea05a2f2af91d9fa7": {
+   "T": 2,
+   "valid_per_token": [
+    18,
+    11
+   ],
+   "valid_avg": 14,
+   "last_valid_plus1": [
+    18,
+    11
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 4.453,
+     "mean_us": 4.48278,
+     "min_us": 4.287,
+     "busy_us": 4.453,
+     "host_us": 5.6345,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f22mla_sparse_attn_kernelEPK13__nv_bfloat16S2_S2_S2_PKifPS0_Pfll": {
+       "calls": 1.0,
+       "gpu_us": 4.48278
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 4.0954999999999995,
+     "mean_us": 4.1187,
+     "min_us": 3.839,
+     "busy_us": 4.0954999999999995,
+     "host_us": 3.69,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi3ELi1ELb0ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 4.118700000000001
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 3.981,
+     "mean_us": 4.07874,
+     "min_us": 3.887,
+     "busy_us": 3.981,
+     "host_us": 19.1545,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 4.078740000000001
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 5.345,
+     "mean_us": 5.3222,
+     "min_us": 5.121,
+     "busy_us": 5.345,
+     "host_us": 18.145,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 5.322199999999999
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 77.547,
+     "mean_us": 80.82688,
+     "min_us": 73.312,
+     "busy_us": 25.265,
+     "host_us": 75.1935,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.626146666666666
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 10.365419999999997
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 6.8697599999999985
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 48.928,
+     "mean_us": 48.99328,
+     "min_us": 48.288,
+     "busy_us": 48.928,
+     "host_us": 4.16,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 48.993280000000006
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.007786750793457031,
+     2.86102294921875e-06
+    ],
+    "cuda-fused": [
+     0.008404970169067383,
+     5.7220458984375e-06
+    ],
+    "triton-fused": [
+     0.008404970169067383,
+     1.71661376953125e-05
+    ],
+    "triton-tuned": [
+     0.008404970169067383,
+     1.71661376953125e-05
+    ],
+    "tilelang-g16-b128": [
+     0.007786750793457031,
+     1.33514404296875e-05
+    ],
+    "thunderkittens": [
+     0.008404970169067383,
+     1.71661376953125e-05
+    ]
+   }
+  },
+  "b7668cfd194c4b95ab600feb205ebac6": {
+   "T": 2,
+   "valid_per_token": [
+    33,
+    52
+   ],
+   "valid_avg": 42,
+   "last_valid_plus1": [
+    33,
+    52
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 6.3515,
+     "mean_us": 6.3487800000000005,
+     "min_us": 6.144,
+     "busy_us": 6.3515,
+     "host_us": 5.53,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f22mla_sparse_attn_kernelEPK13__nv_bfloat16S2_S2_S2_PKifPS0_Pfll": {
+       "calls": 1.0,
+       "gpu_us": 6.348779999999998
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 5.7925,
+     "mean_us": 5.82472,
+     "min_us": 5.632,
+     "busy_us": 5.7925,
+     "host_us": 3.66,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi3ELi1ELb0ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 5.82472
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 4.8,
+     "mean_us": 4.95748,
+     "min_us": 4.64,
+     "busy_us": 4.8,
+     "host_us": 19.1245,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 4.95748
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 5.568,
+     "mean_us": 5.5948,
+     "min_us": 5.311,
+     "busy_us": 5.568,
+     "host_us": 17.869500000000002,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 5.594799999999999
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 75.605,
+     "mean_us": 77.15002,
+     "min_us": 70.482,
+     "busy_us": 24.904,
+     "host_us": 74.709,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.5079400000000014
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 10.491979999999996
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 6.7867000000000015
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 61.79,
+     "mean_us": 61.90218,
+     "min_us": 61.246,
+     "busy_us": 61.79,
+     "host_us": 4.155,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 61.90217999999999
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.0077593326568603516,
+     1.9073486328125e-06
+    ],
+    "cuda-fused": [
+     0.008044242858886719,
+     2.86102294921875e-06
+    ],
+    "triton-fused": [
+     0.0077593326568603516,
+     1.1444091796875e-05
+    ],
+    "triton-tuned": [
+     0.0077593326568603516,
+     1.1444091796875e-05
+    ],
+    "tilelang-g16-b128": [
+     0.0077593326568603516,
+     8.58306884765625e-06
+    ],
+    "thunderkittens": [
+     0.0077593326568603516,
+     1.1444091796875e-05
+    ]
+   }
+  },
+  "0a63b87bb2e54e9db1ca3c4c53a1d521": {
+   "T": 2,
+   "valid_per_token": [
+    63,
+    9
+   ],
+   "valid_avg": 36,
+   "last_valid_plus1": [
+    63,
+    9
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 6.241,
+     "mean_us": 6.289359999999999,
+     "min_us": 6.144,
+     "busy_us": 6.241,
+     "host_us": 5.425,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f22mla_sparse_attn_kernelEPK13__nv_bfloat16S2_S2_S2_PKifPS0_Pfll": {
+       "calls": 1.0,
+       "gpu_us": 6.289360000000001
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 5.702500000000001,
+     "mean_us": 5.68334,
+     "min_us": 5.445,
+     "busy_us": 5.702500000000001,
+     "host_us": 3.7344999999999997,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi3ELi1ELb0ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 5.683339999999999
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 4.839,
+     "mean_us": 4.94062,
+     "min_us": 4.647,
+     "busy_us": 4.839,
+     "host_us": 18.94,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 4.940620000000001
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 5.781,
+     "mean_us": 5.75536,
+     "min_us": 5.424,
+     "busy_us": 5.781,
+     "host_us": 18.174500000000002,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 5.75536
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 77.8845,
+     "mean_us": 79.85476,
+     "min_us": 75.088,
+     "busy_us": 25.875999999999998,
+     "host_us": 73.994,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.6092666666666684
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 10.85484
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 7.03628
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 63.085,
+     "mean_us": 63.15116,
+     "min_us": 62.493,
+     "busy_us": 63.085,
+     "host_us": 4.165,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 63.151160000000026
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.007791757583618164,
+     2.86102294921875e-06
+    ],
+    "cuda-fused": [
+     0.011672496795654297,
+     2.86102294921875e-06
+    ],
+    "triton-fused": [
+     0.007833242416381836,
+     6.67572021484375e-06
+    ],
+    "triton-tuned": [
+     0.007833242416381836,
+     6.67572021484375e-06
+    ],
+    "tilelang-g16-b128": [
+     0.007791757583618164,
+     4.76837158203125e-06
+    ],
+    "thunderkittens": [
+     0.007833242416381836,
+     6.67572021484375e-06
+    ]
+   }
+  },
+  "05f6de657db543ae9e4c46796522843a": {
+   "T": 2,
+   "valid_per_token": [
+    6,
+    337
+   ],
+   "valid_avg": 171,
+   "last_valid_plus1": [
+    6,
+    337
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 23.0405,
+     "mean_us": 23.00572,
+     "min_us": 22.72,
+     "busy_us": 23.0405,
+     "host_us": 5.63,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f22mla_sparse_attn_kernelEPK13__nv_bfloat16S2_S2_S2_PKifPS0_Pfll": {
+       "calls": 1.0,
+       "gpu_us": 23.005720000000007
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 6.144,
+     "mean_us": 6.1732,
+     "min_us": 5.888,
+     "busy_us": 6.144,
+     "host_us": 3.7,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi3ELi1ELb0ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 6.173199999999998
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 8.191,
+     "mean_us": 8.21472,
+     "min_us": 7.936,
+     "busy_us": 8.191,
+     "host_us": 18.869999999999997,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 8.214719999999998
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 19.841,
+     "mean_us": 19.8989,
+     "min_us": 19.521,
+     "busy_us": 19.841,
+     "host_us": 18.0445,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 19.8989
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 83.457,
+     "mean_us": 85.11518,
+     "min_us": 80.321,
+     "busy_us": 31.2,
+     "host_us": 74.8885,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.646626666666671
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 16.235680000000002
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 7.011279999999999
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 65.474,
+     "mean_us": 65.51204,
+     "min_us": 65.122,
+     "busy_us": 65.474,
+     "host_us": 4.16,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 65.51204000000003
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.0078012943267822266,
+     1.9073486328125e-06
+    ],
+    "cuda-fused": [
+     0.009733438491821289,
+     2.384185791015625e-06
+    ],
+    "triton-fused": [
+     0.008078575134277344,
+     9.5367431640625e-06
+    ],
+    "triton-tuned": [
+     0.008078575134277344,
+     9.5367431640625e-06
+    ],
+    "tilelang-g16-b128": [
+     0.0078012943267822266,
+     7.62939453125e-06
+    ],
+    "thunderkittens": [
+     0.008078575134277344,
+     9.5367431640625e-06
+    ]
+   }
+  },
+  "fc85411e250c41879b6d6a1edb80f0a7": {
+   "T": 2,
+   "valid_per_token": [
+    17,
+    13
+   ],
+   "valid_avg": 15,
+   "last_valid_plus1": [
+    17,
+    13
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 4.3845,
+     "mean_us": 4.41476,
+     "min_us": 4.288,
+     "busy_us": 4.3845,
+     "host_us": 5.595000000000001,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f22mla_sparse_attn_kernelEPK13__nv_bfloat16S2_S2_S2_PKifPS0_Pfll": {
+       "calls": 1.0,
+       "gpu_us": 4.41476
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 4.32,
+     "mean_us": 4.3344000000000005,
+     "min_us": 4.0,
+     "busy_us": 4.32,
+     "host_us": 3.72,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi3ELi1ELb0ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 4.3344
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 4.128,
+     "mean_us": 4.2412600000000005,
+     "min_us": 4.032,
+     "busy_us": 4.128,
+     "host_us": 19.4345,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 4.24126
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 5.52,
+     "mean_us": 5.49438,
+     "min_us": 5.152,
+     "busy_us": 5.52,
+     "host_us": 17.9045,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 5.49438
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 78.4295,
+     "mean_us": 79.8174,
+     "min_us": 73.789,
+     "busy_us": 25.503500000000003,
+     "host_us": 75.044,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.640139999999999
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 10.433560000000002
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 7.013559999999999
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 50.175,
+     "mean_us": 50.29896,
+     "min_us": 49.727,
+     "busy_us": 50.175,
+     "host_us": 4.2195,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 50.298959999999994
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.007798433303833008,
+     1.9073486328125e-06
+    ],
+    "cuda-fused": [
+     0.009144783020019531,
+     2.86102294921875e-06
+    ],
+    "triton-fused": [
+     0.009144783020019531,
+     8.58306884765625e-06
+    ],
+    "triton-tuned": [
+     0.009144783020019531,
+     8.58306884765625e-06
+    ],
+    "tilelang-g16-b128": [
+     0.007798433303833008,
+     7.62939453125e-06
+    ],
+    "thunderkittens": [
+     0.009144783020019531,
+     8.58306884765625e-06
+    ]
+   }
+  },
+  "e6b849f2900446148c01d81152efae23": {
+   "T": 2,
+   "valid_per_token": [
+    92,
+    48
+   ],
+   "valid_avg": 70,
+   "last_valid_plus1": [
+    92,
+    48
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 8.16,
+     "mean_us": 8.167860000000001,
+     "min_us": 7.968,
+     "busy_us": 8.16,
+     "host_us": 5.7,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f22mla_sparse_attn_kernelEPK13__nv_bfloat16S2_S2_S2_PKifPS0_Pfll": {
+       "calls": 1.0,
+       "gpu_us": 8.167860000000001
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 5.8395,
+     "mean_us": 5.82506,
+     "min_us": 5.6,
+     "busy_us": 5.8395,
+     "host_us": 3.68,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi3ELi1ELb0ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 5.825059999999997
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 6.464,
+     "mean_us": 6.60036,
+     "min_us": 6.24,
+     "busy_us": 6.464,
+     "host_us": 19.2695,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 6.600359999999999
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 8.4165,
+     "mean_us": 8.41348,
+     "min_us": 8.017,
+     "busy_us": 8.4165,
+     "host_us": 18.1445,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 8.41348
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 77.3265,
+     "mean_us": 79.03406,
+     "min_us": 72.765,
+     "busy_us": 26.1585,
+     "host_us": 74.044,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.6232733333333313
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 11.31634
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 6.845740000000001
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 73.809,
+     "mean_us": 73.77866,
+     "min_us": 73.152,
+     "busy_us": 73.809,
+     "host_us": 4.285,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 73.77866
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.00770878791809082,
+     2.86102294921875e-06
+    ],
+    "cuda-fused": [
+     0.009983062744140625,
+     2.86102294921875e-06
+    ],
+    "triton-fused": [
+     0.00770878791809082,
+     9.5367431640625e-06
+    ],
+    "triton-tuned": [
+     0.00770878791809082,
+     9.5367431640625e-06
+    ],
+    "tilelang-g16-b128": [
+     0.00770878791809082,
+     7.62939453125e-06
+    ],
+    "thunderkittens": [
+     0.00770878791809082,
+     9.5367431640625e-06
+    ]
+   }
+  },
+  "9f3f891bfbe24776adfcd5a579d093dd": {
+   "T": 2,
+   "valid_per_token": [
+    288,
+    4
+   ],
+   "valid_avg": 146,
+   "last_valid_plus1": [
+    288,
+    4
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 19.264,
+     "mean_us": 19.26526,
+     "min_us": 18.977,
+     "busy_us": 19.264,
+     "host_us": 5.325,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f22mla_sparse_attn_kernelEPK13__nv_bfloat16S2_S2_S2_PKifPS0_Pfll": {
+       "calls": 1.0,
+       "gpu_us": 19.26526
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 5.984,
+     "mean_us": 5.96412,
+     "min_us": 5.664,
+     "busy_us": 5.984,
+     "host_us": 3.76,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi3ELi1ELb0ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 5.964119999999999
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 8.0275,
+     "mean_us": 8.07544,
+     "min_us": 7.854,
+     "busy_us": 8.0275,
+     "host_us": 19.089,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 8.075439999999997
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 16.997,
+     "mean_us": 17.0059,
+     "min_us": 16.618,
+     "busy_us": 16.997,
+     "host_us": 18.168999999999997,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 17.0059
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 82.173,
+     "mean_us": 83.93144,
+     "min_us": 77.879,
+     "busy_us": 29.82,
+     "host_us": 74.679,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.620326666666668
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 14.942960000000001
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 6.900079999999997
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 65.232,
+     "mean_us": 65.2829,
+     "min_us": 64.704,
+     "busy_us": 65.232,
+     "host_us": 4.195,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 65.28290000000004
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.0077991485595703125,
+     1.9073486328125e-06
+    ],
+    "cuda-fused": [
+     0.00885915756225586,
+     2.86102294921875e-06
+    ],
+    "triton-fused": [
+     0.00885915756225586,
+     1.1444091796875e-05
+    ],
+    "triton-tuned": [
+     0.00885915756225586,
+     1.1444091796875e-05
+    ],
+    "tilelang-g16-b128": [
+     0.0077991485595703125,
+     8.58306884765625e-06
+    ],
+    "thunderkittens": [
+     0.00885915756225586,
+     1.049041748046875e-05
+    ]
+   }
+  },
+  "f77df5ce21634f7ca0586af7e3c13434": {
+   "T": 2,
+   "valid_per_token": [
+    18,
+    19
+   ],
+   "valid_avg": 18,
+   "last_valid_plus1": [
+    18,
+    19
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 4.1335,
+     "mean_us": 4.14802,
+     "min_us": 4.028,
+     "busy_us": 4.1335,
+     "host_us": 5.4495000000000005,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f22mla_sparse_attn_kernelEPK13__nv_bfloat16S2_S2_S2_PKifPS0_Pfll": {
+       "calls": 1.0,
+       "gpu_us": 4.148019999999998
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 4.384,
+     "mean_us": 4.382680000000001,
+     "min_us": 4.16,
+     "busy_us": 4.384,
+     "host_us": 3.75,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi3ELi1ELb0ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 4.382680000000001
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 4.223,
+     "mean_us": 4.2999,
+     "min_us": 4.031,
+     "busy_us": 4.223,
+     "host_us": 19.2445,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 4.299900000000001
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 5.49,
+     "mean_us": 5.48526,
+     "min_us": 5.139,
+     "busy_us": 5.49,
+     "host_us": 18.064500000000002,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 5.485260000000004
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 76.6695,
+     "mean_us": 78.8068,
+     "min_us": 72.221,
+     "busy_us": 25.2345,
+     "host_us": 74.18350000000001,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.611946666666666
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 10.2978
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 6.972540000000002
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 50.715,
+     "mean_us": 50.89842,
+     "min_us": 50.14,
+     "busy_us": 50.715,
+     "host_us": 4.225,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 50.898419999999994
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.0077667236328125,
+     1.9073486328125e-06
+    ],
+    "cuda-fused": [
+     0.008055925369262695,
+     3.814697265625e-06
+    ],
+    "triton-fused": [
+     0.008055925369262695,
+     1.049041748046875e-05
+    ],
+    "triton-tuned": [
+     0.008055925369262695,
+     1.049041748046875e-05
+    ],
+    "tilelang-g16-b128": [
+     0.0077667236328125,
+     8.58306884765625e-06
+    ],
+    "thunderkittens": [
+     0.008055925369262695,
+     1.049041748046875e-05
+    ]
+   }
+  },
+  "385742b2717e4f02b918c7349dde23d8": {
+   "T": 8,
+   "valid_per_token": [
+    92,
+    48,
+    1044,
+    14,
+    411,
+    30,
+    16,
+    8
+   ],
+   "valid_avg": 207,
+   "last_valid_plus1": [
+    92,
+    48,
+    1044,
+    14,
+    411,
+    30,
+    16,
+    8
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 24.143,
+     "mean_us": 24.29626,
+     "min_us": 23.326,
+     "busy_us": 23.951,
+     "host_us": 6.67,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f24mla_split_partial_kernelILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKi": {
+       "calls": 1.0,
+       "gpu_us": 20.28434
+      },
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f23mla_split_reduce_kernelILi16EEEvPKfS2_S2_P13__nv_bfloat16Pfl": {
+       "calls": 1.0,
+       "gpu_us": 3.8211999999999984
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 9.614,
+     "mean_us": 9.63292,
+     "min_us": 9.278,
+     "busy_us": 9.614,
+     "host_us": 3.84,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi2ELi2ELb1ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 9.632920000000002
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 11.2645,
+     "mean_us": 11.33556,
+     "min_us": 10.912,
+     "busy_us": 11.2645,
+     "host_us": 19.204500000000003,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 11.335560000000003
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 14.431,
+     "mean_us": 14.44536,
+     "min_us": 14.111,
+     "busy_us": 14.239,
+     "host_us": 11.2695,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 9.46958
+      },
+      "_reduce": {
+       "calls": 1.0,
+       "gpu_us": 4.78314
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 95.48599999999999,
+     "mean_us": 97.46776,
+     "min_us": 93.15,
+     "busy_us": 43.263,
+     "host_us": 74.51400000000001,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.661706666666668
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 28.707120000000003
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 6.506140000000001
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 85.789,
+     "mean_us": 85.73986000000001,
+     "min_us": 84.605,
+     "busy_us": 85.789,
+     "host_us": 4.205,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 85.73986000000001
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.0077893733978271484,
+     3.814697265625e-06
+    ],
+    "cuda-fused": [
+     0.011499166488647461,
+     5.7220458984375e-06
+    ],
+    "triton-fused": [
+     0.008211374282836914,
+     1.33514404296875e-05
+    ],
+    "triton-tuned": [
+     0.008211374282836914,
+     1.33514404296875e-05
+    ],
+    "tilelang-g16-b128": [
+     0.0077893733978271484,
+     1.1444091796875e-05
+    ],
+    "thunderkittens": [
+     0.008211374282836914,
+     1.33514404296875e-05
+    ]
+   }
+  },
+  "4c46a94ba2364dc7ab476286dee8dce3": {
+   "T": 8,
+   "valid_per_token": [
+    18,
+    19,
+    1002,
+    31,
+    11,
+    316,
+    24,
+    2
+   ],
+   "valid_avg": 177,
+   "last_valid_plus1": [
+    18,
+    19,
+    1002,
+    31,
+    11,
+    316,
+    24,
+    2
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 23.8405,
+     "mean_us": 23.84236,
+     "min_us": 22.848,
+     "busy_us": 23.6485,
+     "host_us": 6.995,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f24mla_split_partial_kernelILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKi": {
+       "calls": 1.0,
+       "gpu_us": 19.826940000000004
+      },
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f23mla_split_reduce_kernelILi16EEEvPKfS2_S2_P13__nv_bfloat16Pfl": {
+       "calls": 1.0,
+       "gpu_us": 3.8278999999999996
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 8.016,
+     "mean_us": 8.03122,
+     "min_us": 7.648,
+     "busy_us": 8.016,
+     "host_us": 3.7350000000000003,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi2ELi2ELb1ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 8.031220000000001
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 8.7905,
+     "mean_us": 8.7831,
+     "min_us": 8.385,
+     "busy_us": 8.7905,
+     "host_us": 18.810000000000002,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 8.783100000000001
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 14.431,
+     "mean_us": 14.43712,
+     "min_us": 14.112,
+     "busy_us": 14.239,
+     "host_us": 11.089,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 9.461359999999999
+      },
+      "_reduce": {
+       "calls": 1.0,
+       "gpu_us": 4.781880000000002
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 95.438,
+     "mean_us": 100.82144,
+     "min_us": 91.633,
+     "busy_us": 42.3825,
+     "host_us": 76.20400000000001,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.650333333333334
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 27.777540000000002
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 6.541900000000002
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 78.8605,
+     "mean_us": 78.93738,
+     "min_us": 78.138,
+     "busy_us": 78.8605,
+     "host_us": 4.765,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 78.93738
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.007810831069946289,
+     1.9073486328125e-06
+    ],
+    "cuda-fused": [
+     0.012788057327270508,
+     3.814697265625e-06
+    ],
+    "triton-fused": [
+     0.008919239044189453,
+     1.33514404296875e-05
+    ],
+    "triton-tuned": [
+     0.008919239044189453,
+     1.33514404296875e-05
+    ],
+    "tilelang-g16-b128": [
+     0.007810831069946289,
+     1.1444091796875e-05
+    ],
+    "thunderkittens": [
+     0.008919239044189453,
+     1.33514404296875e-05
+    ]
+   }
+  },
+  "3838996164a94d728710f913477feba8": {
+   "T": 7,
+   "valid_per_token": [
+    33,
+    52,
+    72,
+    17,
+    18,
+    401,
+    1089
+   ],
+   "valid_avg": 240,
+   "last_valid_plus1": [
+    33,
+    52,
+    72,
+    17,
+    18,
+    401,
+    1089
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 23.781,
+     "mean_us": 23.85402,
+     "min_us": 23.109,
+     "busy_us": 23.589,
+     "host_us": 7.16,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f24mla_split_partial_kernelILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKi": {
+       "calls": 1.0,
+       "gpu_us": 19.977980000000002
+      },
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f23mla_split_reduce_kernelILi16EEEvPKfS2_S2_P13__nv_bfloat16Pfl": {
+       "calls": 1.0,
+       "gpu_us": 3.6839999999999993
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 9.024,
+     "mean_us": 9.02352,
+     "min_us": 8.832,
+     "busy_us": 9.024,
+     "host_us": 3.79,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi3ELi1ELb0ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 9.023520000000001
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 10.786,
+     "mean_us": 10.86568,
+     "min_us": 10.594,
+     "busy_us": 10.786,
+     "host_us": 19.28,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 10.865679999999998
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 14.656,
+     "mean_us": 14.67244,
+     "min_us": 14.4,
+     "busy_us": 14.464,
+     "host_us": 11.145,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 9.542879999999998
+      },
+      "_reduce": {
+       "calls": 1.0,
+       "gpu_us": 4.937559999999998
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 97.151,
+     "mean_us": 99.76716,
+     "min_us": 92.991,
+     "busy_us": 43.632000000000005,
+     "host_us": 76.3235,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.5873000000000004
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 29.059499999999993
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 6.790980000000001
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 84.539,
+     "mean_us": 84.62548,
+     "min_us": 83.93,
+     "busy_us": 84.539,
+     "host_us": 4.3495,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 84.62548000000004
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.007803678512573242,
+     1.9073486328125e-06
+    ],
+    "cuda-fused": [
+     0.01035618782043457,
+     3.814697265625e-06
+    ],
+    "triton-fused": [
+     0.007821321487426758,
+     1.33514404296875e-05
+    ],
+    "triton-tuned": [
+     0.007821321487426758,
+     1.33514404296875e-05
+    ],
+    "tilelang-g16-b128": [
+     0.007803678512573242,
+     1.1444091796875e-05
+    ],
+    "thunderkittens": [
+     0.007821321487426758,
+     1.33514404296875e-05
+    ]
+   }
+  },
+  "02d6ae9c64ab42ff93f05c23c53bcb7d": {
+   "T": 8,
+   "valid_per_token": [
+    63,
+    9,
+    2048,
+    212,
+    11,
+    25,
+    6,
+    50
+   ],
+   "valid_avg": 303,
+   "last_valid_plus1": [
+    63,
+    9,
+    2048,
+    212,
+    11,
+    25,
+    6,
+    50
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 29.585,
+     "mean_us": 29.72096,
+     "min_us": 27.702,
+     "busy_us": 29.409999999999997,
+     "host_us": 6.96,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f24mla_split_partial_kernelILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKi": {
+       "calls": 1.0,
+       "gpu_us": 25.71306
+      },
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f23mla_split_reduce_kernelILi16EEEvPKfS2_S2_P13__nv_bfloat16Pfl": {
+       "calls": 1.0,
+       "gpu_us": 3.818280000000002
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 11.136,
+     "mean_us": 11.12032,
+     "min_us": 10.878,
+     "busy_us": 11.136,
+     "host_us": 3.78,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi2ELi2ELb1ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 11.120320000000003
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 11.2635,
+     "mean_us": 11.265179999999999,
+     "min_us": 10.944,
+     "busy_us": 11.2635,
+     "host_us": 19.310000000000002,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 11.26518
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 14.88,
+     "mean_us": 14.92196,
+     "min_us": 14.623,
+     "busy_us": 14.688,
+     "host_us": 10.86,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 9.798199999999998
+      },
+      "_reduce": {
+       "calls": 1.0,
+       "gpu_us": 4.929859999999998
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 112.221,
+     "mean_us": 114.0512,
+     "min_us": 108.989,
+     "busy_us": 60.2225,
+     "host_us": 74.309,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.603220000000001
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 45.845700000000015
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 6.4881800000000025
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 104.8445,
+     "mean_us": 104.86908,
+     "min_us": 103.836,
+     "busy_us": 104.8445,
+     "host_us": 4.21,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 104.86907999999998
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.011745929718017578,
+     3.814697265625e-06
+    ],
+    "cuda-fused": [
+     0.01330423355102539,
+     3.814697265625e-06
+    ],
+    "triton-fused": [
+     0.011745929718017578,
+     1.33514404296875e-05
+    ],
+    "triton-tuned": [
+     0.011745929718017578,
+     1.33514404296875e-05
+    ],
+    "tilelang-g16-b128": [
+     0.011745929718017578,
+     1.1444091796875e-05
+    ],
+    "thunderkittens": [
+     0.011745929718017578,
+     1.33514404296875e-05
+    ]
+   }
+  },
+  "ddfa9e340b264f76abe7418692faa876": {
+   "T": 6,
+   "valid_per_token": [
+    6,
+    9,
+    9,
+    14,
+    1639,
+    71
+   ],
+   "valid_avg": 291,
+   "last_valid_plus1": [
+    6,
+    9,
+    9,
+    14,
+    1639,
+    71
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 24.716,
+     "mean_us": 24.71756,
+     "min_us": 23.676,
+     "busy_us": 24.524,
+     "host_us": 6.96,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f24mla_split_partial_kernelILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKi": {
+       "calls": 1.0,
+       "gpu_us": 20.85828
+      },
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f23mla_split_reduce_kernelILi16EEEvPKfS2_S2_P13__nv_bfloat16Pfl": {
+       "calls": 1.0,
+       "gpu_us": 3.6685800000000004
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 10.368,
+     "mean_us": 10.35988,
+     "min_us": 10.24,
+     "busy_us": 10.368,
+     "host_us": 3.8895,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi3ELi1ELb0ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 10.359879999999997
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 10.9115,
+     "mean_us": 10.94812,
+     "min_us": 10.624,
+     "busy_us": 10.9115,
+     "host_us": 18.985,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 10.94812
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 14.304,
+     "mean_us": 14.34986,
+     "min_us": 14.016,
+     "busy_us": 14.112,
+     "host_us": 11.035,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 9.396960000000002
+      },
+      "_reduce": {
+       "calls": 1.0,
+       "gpu_us": 4.7608999999999995
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 104.831,
+     "mean_us": 106.9469,
+     "min_us": 99.839,
+     "busy_us": 53.087500000000006,
+     "host_us": 74.148,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.6062733333333354
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 38.36706000000001
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 6.8044600000000015
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 96.209,
+     "mean_us": 96.43632,
+     "min_us": 95.553,
+     "busy_us": 96.209,
+     "host_us": 4.275,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 96.43632
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.0078067779541015625,
+     1.9073486328125e-06
+    ],
+    "cuda-fused": [
+     0.011196613311767578,
+     5.7220458984375e-06
+    ],
+    "triton-fused": [
+     0.00878763198852539,
+     9.5367431640625e-06
+    ],
+    "triton-tuned": [
+     0.00878763198852539,
+     1.1444091796875e-05
+    ],
+    "tilelang-g16-b128": [
+     0.0078067779541015625,
+     9.5367431640625e-06
+    ],
+    "thunderkittens": [
+     0.00878763198852539,
+     1.1444091796875e-05
+    ]
+   }
+  },
+  "78b2e11c30004cceb84355722a7c6b0a": {
+   "T": 8,
+   "valid_per_token": [
+    18,
+    11,
+    2048,
+    20,
+    25,
+    45,
+    135,
+    326
+   ],
+   "valid_avg": 328,
+   "last_valid_plus1": [
+    18,
+    11,
+    2048,
+    20,
+    25,
+    45,
+    135,
+    326
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 30.492,
+     "mean_us": 30.5535,
+     "min_us": 27.804,
+     "busy_us": 30.3,
+     "host_us": 6.88,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f24mla_split_partial_kernelILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKi": {
+       "calls": 1.0,
+       "gpu_us": 26.534840000000003
+      },
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f23mla_split_reduce_kernelILi16EEEvPKfS2_S2_P13__nv_bfloat16Pfl": {
+       "calls": 1.0,
+       "gpu_us": 3.8298799999999993
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 10.972,
+     "mean_us": 10.94914,
+     "min_us": 10.686,
+     "busy_us": 10.972,
+     "host_us": 3.83,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi2ELi2ELb1ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 10.949140000000002
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 11.104,
+     "mean_us": 11.12468,
+     "min_us": 10.847,
+     "busy_us": 11.104,
+     "host_us": 19.0045,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 11.124680000000001
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 14.6475,
+     "mean_us": 14.67676,
+     "min_us": 14.408,
+     "busy_us": 14.4555,
+     "host_us": 11.18,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 9.711659999999997
+      },
+      "_reduce": {
+       "calls": 1.0,
+       "gpu_us": 4.770819999999999
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 112.476,
+     "mean_us": 114.59088,
+     "min_us": 109.596,
+     "busy_us": 60.11,
+     "host_us": 74.31899999999999,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.590860000000001
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 45.63597999999999
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 6.638500000000001
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 104.354,
+     "mean_us": 104.40194,
+     "min_us": 103.538,
+     "busy_us": 104.354,
+     "host_us": 4.3095,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 104.40193999999998
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.007813692092895508,
+     1.9073486328125e-06
+    ],
+    "cuda-fused": [
+     0.010517120361328125,
+     2.86102294921875e-06
+    ],
+    "triton-fused": [
+     0.007813692092895508,
+     1.239776611328125e-05
+    ],
+    "triton-tuned": [
+     0.007813692092895508,
+     1.239776611328125e-05
+    ],
+    "tilelang-g16-b128": [
+     0.007813692092895508,
+     9.5367431640625e-06
+    ],
+    "thunderkittens": [
+     0.007813692092895508,
+     1.239776611328125e-05
+    ]
+   }
+  },
+  "68d6817dcfd1433aa8d2ddeefd54b6ea": {
+   "T": 6,
+   "valid_per_token": [
+    19,
+    20,
+    32,
+    12,
+    25,
+    3
+   ],
+   "valid_avg": 18,
+   "last_valid_plus1": [
+    19,
+    20,
+    32,
+    12,
+    25,
+    3
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 9.598,
+     "mean_us": 9.63368,
+     "min_us": 9.469,
+     "busy_us": 9.406500000000001,
+     "host_us": 6.665,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f24mla_split_partial_kernelILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKi": {
+       "calls": 1.0,
+       "gpu_us": 5.886020000000001
+      },
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f23mla_split_reduce_kernelILi16EEEvPKfS2_S2_P13__nv_bfloat16Pfl": {
+       "calls": 1.0,
+       "gpu_us": 3.5633799999999995
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 4.7515,
+     "mean_us": 4.73764,
+     "min_us": 4.448,
+     "busy_us": 4.7515,
+     "host_us": 3.66,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi3ELi1ELb0ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 4.73764
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 4.384,
+     "mean_us": 4.4323,
+     "min_us": 4.16,
+     "busy_us": 4.384,
+     "host_us": 18.985,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 4.432299999999999
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 10.546,
+     "mean_us": 10.54474,
+     "min_us": 10.402,
+     "busy_us": 10.3535,
+     "host_us": 11.04,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 5.674000000000002
+      },
+      "_reduce": {
+       "calls": 1.0,
+       "gpu_us": 4.679360000000001
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 77.626,
+     "mean_us": 79.61848,
+     "min_us": 74.696,
+     "busy_us": 25.2295,
+     "host_us": 75.053,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.5925399999999996
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 10.567680000000001
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 6.714080000000003
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 52.512,
+     "mean_us": 52.56912,
+     "min_us": 52.064,
+     "busy_us": 52.512,
+     "host_us": 4.165,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 52.56911999999999
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.007800102233886719,
+     2.86102294921875e-06
+    ],
+    "cuda-fused": [
+     0.009007930755615234,
+     3.814697265625e-06
+    ],
+    "triton-fused": [
+     0.009007930755615234,
+     1.1444091796875e-05
+    ],
+    "triton-tuned": [
+     0.009007930755615234,
+     1.1444091796875e-05
+    ],
+    "tilelang-g16-b128": [
+     0.007800102233886719,
+     1.049041748046875e-05
+    ],
+    "thunderkittens": [
+     0.009007930755615234,
+     1.1444091796875e-05
+    ]
+   }
+  },
+  "564007ac354e4662a62cc4d6352dc494": {
+   "T": 8,
+   "valid_per_token": [
+    288,
+    4,
+    1884,
+    21,
+    136,
+    2048,
+    42,
+    335
+   ],
+   "valid_avg": 594,
+   "last_valid_plus1": [
+    288,
+    4,
+    1884,
+    21,
+    136,
+    2048,
+    42,
+    335
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 38.3975,
+     "mean_us": 38.43562,
+     "min_us": 37.054,
+     "busy_us": 38.2055,
+     "host_us": 6.755,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f24mla_split_partial_kernelILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKi": {
+       "calls": 1.0,
+       "gpu_us": 34.415940000000006
+      },
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f23mla_split_reduce_kernelILi16EEEvPKfS2_S2_P13__nv_bfloat16Pfl": {
+       "calls": 1.0,
+       "gpu_us": 3.8327999999999998
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 11.4555,
+     "mean_us": 11.47824,
+     "min_us": 11.199,
+     "busy_us": 11.4555,
+     "host_us": 3.74,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi2ELi2ELb1ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 11.478239999999998
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 11.579,
+     "mean_us": 11.6015,
+     "min_us": 11.358,
+     "busy_us": 11.579,
+     "host_us": 19.439500000000002,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 11.601500000000003
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 15.3925,
+     "mean_us": 15.40768,
+     "min_us": 15.2,
+     "busy_us": 15.2005,
+     "host_us": 11.159500000000001,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 10.40662
+      },
+      "_reduce": {
+       "calls": 1.0,
+       "gpu_us": 4.805860000000001
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 113.8085,
+     "mean_us": 117.73686000000001,
+     "min_us": 110.56,
+     "busy_us": 60.5295,
+     "host_us": 75.1635,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.5961800000000017
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 46.00422
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 6.6406199999999975
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 105.244,
+     "mean_us": 105.31676,
+     "min_us": 104.41,
+     "busy_us": 105.244,
+     "host_us": 4.2,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 105.31675999999999
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.007806539535522461,
+     1.9073486328125e-06
+    ],
+    "cuda-fused": [
+     0.013221263885498047,
+     5.7220458984375e-06
+    ],
+    "triton-fused": [
+     0.007818460464477539,
+     1.1444091796875e-05
+    ],
+    "triton-tuned": [
+     0.007818460464477539,
+     1.1444091796875e-05
+    ],
+    "tilelang-g16-b128": [
+     0.007806539535522461,
+     9.5367431640625e-06
+    ],
+    "thunderkittens": [
+     0.007818460464477539,
+     1.1444091796875e-05
+    ]
+   }
+  },
+  "ae4219a95f044f45bd10e17ab63c6e8f": {
+   "T": 7,
+   "valid_per_token": [
+    19,
+    12,
+    2048,
+    21,
+    26,
+    46,
+    136
+   ],
+   "valid_avg": 329,
+   "last_valid_plus1": [
+    19,
+    12,
+    2048,
+    21,
+    26,
+    46,
+    136
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 28.154,
+     "mean_us": 28.15504,
+     "min_us": 26.522,
+     "busy_us": 27.962,
+     "host_us": 6.66,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f24mla_split_partial_kernelILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKi": {
+       "calls": 1.0,
+       "gpu_us": 24.288440000000005
+      },
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f23mla_split_reduce_kernelILi16EEEvPKfS2_S2_P13__nv_bfloat16Pfl": {
+       "calls": 1.0,
+       "gpu_us": 3.679120000000002
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 10.835,
+     "mean_us": 10.87184,
+     "min_us": 10.538,
+     "busy_us": 10.835,
+     "host_us": 3.68,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi3ELi1ELb0ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 10.871839999999999
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 11.044,
+     "mean_us": 11.0678,
+     "min_us": 10.916,
+     "busy_us": 11.044,
+     "host_us": 19.27,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 11.067799999999998
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 14.624,
+     "mean_us": 14.64546,
+     "min_us": 14.4,
+     "busy_us": 14.432,
+     "host_us": 10.99,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 9.626779999999998
+      },
+      "_reduce": {
+       "calls": 1.0,
+       "gpu_us": 4.826079999999999
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 113.406,
+     "mean_us": 116.71596,
+     "min_us": 108.175,
+     "busy_us": 60.759,
+     "host_us": 75.384,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.5773800000000007
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 46.15148
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 6.725379999999999
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 105.246,
+     "mean_us": 105.35374,
+     "min_us": 104.414,
+     "busy_us": 105.246,
+     "host_us": 4.25,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 105.35373999999997
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.00780034065246582,
+     1.9073486328125e-06
+    ],
+    "cuda-fused": [
+     0.010495662689208984,
+     3.814697265625e-06
+    ],
+    "triton-fused": [
+     0.007838964462280273,
+     1.1444091796875e-05
+    ],
+    "triton-tuned": [
+     0.007838964462280273,
+     1.1444091796875e-05
+    ],
+    "tilelang-g16-b128": [
+     0.007833719253540039,
+     9.5367431640625e-06
+    ],
+    "thunderkittens": [
+     0.007838964462280273,
+     1.1444091796875e-05
+    ]
+   }
+  },
+  "232ed014bafc4835b9881bb308c659b0": {
+   "T": 8,
+   "valid_per_token": [
+    35,
+    54,
+    74,
+    19,
+    20,
+    403,
+    1091,
+    1
+   ],
+   "valid_avg": 212,
+   "last_valid_plus1": [
+    35,
+    54,
+    74,
+    19,
+    20,
+    403,
+    1091,
+    1
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 24.736,
+     "mean_us": 24.61804,
+     "min_us": 23.488,
+     "busy_us": 24.544,
+     "host_us": 6.645,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f24mla_split_partial_kernelILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKi": {
+       "calls": 1.0,
+       "gpu_us": 20.59877999999999
+      },
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f23mla_split_reduce_kernelILi16EEEvPKfS2_S2_P13__nv_bfloat16Pfl": {
+       "calls": 1.0,
+       "gpu_us": 3.8285399999999994
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 9.755,
+     "mean_us": 9.7742,
+     "min_us": 9.514,
+     "busy_us": 9.755,
+     "host_us": 3.78,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi2ELi2ELb1ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 9.774199999999997
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 10.994,
+     "mean_us": 11.06448,
+     "min_us": 10.786,
+     "busy_us": 10.994,
+     "host_us": 18.9345,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 11.064479999999998
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 14.464,
+     "mean_us": 14.49002,
+     "min_us": 14.176,
+     "busy_us": 14.272,
+     "host_us": 11.184999999999999,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 9.521780000000001
+      },
+      "_reduce": {
+       "calls": 1.0,
+       "gpu_us": 4.775600000000001
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 94.827,
+     "mean_us": 96.81406,
+     "min_us": 91.532,
+     "busy_us": 43.7185,
+     "host_us": 73.40799999999999,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.6018866666666662
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 29.289680000000004
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 6.504740000000001
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 85.68,
+     "mean_us": 85.71038,
+     "min_us": 85.025,
+     "busy_us": 85.68,
+     "host_us": 4.17,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 85.71037999999999
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.007767438888549805,
+     3.814697265625e-06
+    ],
+    "cuda-fused": [
+     0.012057065963745117,
+     3.814697265625e-06
+    ],
+    "triton-fused": [
+     0.007857561111450195,
+     1.1444091796875e-05
+    ],
+    "triton-tuned": [
+     0.007857561111450195,
+     1.1444091796875e-05
+    ],
+    "tilelang-g16-b128": [
+     0.007767438888549805,
+     8.58306884765625e-06
+    ],
+    "thunderkittens": [
+     0.007857561111450195,
+     1.1444091796875e-05
+    ]
+   }
+  },
+  "7a389715dcc3479e9b0512309f9d1d56": {
+   "T": 8,
+   "valid_per_token": [
+    8,
+    11,
+    11,
+    16,
+    1641,
+    73,
+    1,
+    1
+   ],
+   "valid_avg": 220,
+   "last_valid_plus1": [
+    8,
+    11,
+    11,
+    16,
+    1641,
+    73,
+    1,
+    1
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 25.051,
+     "mean_us": 25.0755,
+     "min_us": 24.129,
+     "busy_us": 24.867,
+     "host_us": 6.63,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f24mla_split_partial_kernelILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKi": {
+       "calls": 1.0,
+       "gpu_us": 21.208060000000003
+      },
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f23mla_split_reduce_kernelILi16EEEvPKfS2_S2_P13__nv_bfloat16Pfl": {
+       "calls": 1.0,
+       "gpu_us": 3.685559999999997
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 11.342,
+     "mean_us": 11.33108,
+     "min_us": 11.006,
+     "busy_us": 11.342,
+     "host_us": 3.74,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi2ELi2ELb1ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 11.331080000000004
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 11.1585,
+     "mean_us": 11.20698,
+     "min_us": 10.87,
+     "busy_us": 11.1585,
+     "host_us": 19.125,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 11.206980000000001
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 14.631,
+     "mean_us": 14.64204,
+     "min_us": 14.408,
+     "busy_us": 14.44,
+     "host_us": 10.69,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 9.646139999999997
+      },
+      "_reduce": {
+       "calls": 1.0,
+       "gpu_us": 4.803600000000002
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 102.8335,
+     "mean_us": 106.95722,
+     "min_us": 98.633,
+     "busy_us": 51.9865,
+     "host_us": 74.7285,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.5450199999999974
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 37.93278
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 6.349060000000001
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 98.0425,
+     "mean_us": 98.17562,
+     "min_us": 97.402,
+     "busy_us": 98.0425,
+     "host_us": 4.18,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 98.17562000000002
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.0077877044677734375,
+     1.9073486328125e-06
+    ],
+    "cuda-fused": [
+     0.011798381805419922,
+     3.814697265625e-06
+    ],
+    "triton-fused": [
+     0.008975505828857422,
+     1.33514404296875e-05
+    ],
+    "triton-tuned": [
+     0.008975505828857422,
+     1.33514404296875e-05
+    ],
+    "tilelang-g16-b128": [
+     0.0077877044677734375,
+     1.049041748046875e-05
+    ],
+    "thunderkittens": [
+     0.008975505828857422,
+     1.33514404296875e-05
+    ]
+   }
+  },
+  "5096e459ce3f4cdf82773ce1a0c73c8a": {
+   "T": 8,
+   "valid_per_token": [
+    17,
+    13,
+    1887,
+    16,
+    180,
+    1986,
+    413,
+    1
+   ],
+   "valid_avg": 564,
+   "last_valid_plus1": [
+    17,
+    13,
+    1887,
+    16,
+    180,
+    1986,
+    413,
+    1
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 37.2,
+     "mean_us": 37.27,
+     "min_us": 35.76,
+     "busy_us": 37.008,
+     "host_us": 6.715,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f24mla_split_partial_kernelILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKi": {
+       "calls": 1.0,
+       "gpu_us": 33.25058
+      },
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f23mla_split_reduce_kernelILi16EEEvPKfS2_S2_P13__nv_bfloat16Pfl": {
+       "calls": 1.0,
+       "gpu_us": 3.8300199999999984
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 11.758,
+     "mean_us": 11.75742,
+     "min_us": 11.55,
+     "busy_us": 11.758,
+     "host_us": 4.1945,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi2ELi2ELb1ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 11.757419999999998
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 11.6795,
+     "mean_us": 11.72366,
+     "min_us": 11.473,
+     "busy_us": 11.6795,
+     "host_us": 19.025,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 11.723659999999995
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 15.231,
+     "mean_us": 15.28734,
+     "min_us": 15.04,
+     "busy_us": 15.039,
+     "host_us": 11.07,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 10.29034
+      },
+      "_reduce": {
+       "calls": 1.0,
+       "gpu_us": 4.803720000000001
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 110.539,
+     "mean_us": 112.1292,
+     "min_us": 107.131,
+     "busy_us": 59.166,
+     "host_us": 72.809,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.6004399999999994
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 44.72177999999999
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 6.6563399999999975
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 106.272,
+     "mean_us": 106.19098,
+     "min_us": 104.607,
+     "busy_us": 106.272,
+     "host_us": 4.18,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 106.19097999999998
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.007778644561767578,
+     2.86102294921875e-06
+    ],
+    "cuda-fused": [
+     0.011443138122558594,
+     3.814697265625e-06
+    ],
+    "triton-fused": [
+     0.007778644561767578,
+     1.33514404296875e-05
+    ],
+    "triton-tuned": [
+     0.007778644561767578,
+     1.33514404296875e-05
+    ],
+    "tilelang-g16-b128": [
+     0.007778644561767578,
+     9.5367431640625e-06
+    ],
+    "thunderkittens": [
+     0.007778644561767578,
+     1.33514404296875e-05
+    ]
+   }
+  },
+  "d57eb9e19f0642e8af9bd76ad0823303": {
+   "T": 6,
+   "valid_per_token": [
+    143,
+    139,
+    2013,
+    142,
+    306,
+    539
+   ],
+   "valid_avg": 547,
+   "last_valid_plus1": [
+    143,
+    139,
+    2013,
+    142,
+    306,
+    539
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 31.593,
+     "mean_us": 31.65952,
+     "min_us": 30.537,
+     "busy_us": 31.4015,
+     "host_us": 6.5845,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f24mla_split_partial_kernelILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKi": {
+       "calls": 1.0,
+       "gpu_us": 27.820919999999997
+      },
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f23mla_split_reduce_kernelILi16EEEvPKfS2_S2_P13__nv_bfloat16Pfl": {
+       "calls": 1.0,
+       "gpu_us": 3.64718
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 10.2285,
+     "mean_us": 10.19884,
+     "min_us": 10.02,
+     "busy_us": 10.2285,
+     "host_us": 3.7,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi3ELi1ELb0ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 10.19884
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 11.088,
+     "mean_us": 11.12496,
+     "min_us": 10.752,
+     "busy_us": 11.088,
+     "host_us": 19.299500000000002,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 11.124960000000002
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 14.7365,
+     "mean_us": 14.748000000000001,
+     "min_us": 14.593,
+     "busy_us": 14.529,
+     "host_us": 11.0395,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 9.748800000000003
+      },
+      "_reduce": {
+       "calls": 1.0,
+       "gpu_us": 4.802060000000003
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 110.44800000000001,
+     "mean_us": 113.32506,
+     "min_us": 106.08,
+     "busy_us": 59.104,
+     "host_us": 73.7535,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.592853333333335
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 44.6753
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 6.629780000000003
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 103.90100000000001,
+     "mean_us": 103.82762,
+     "min_us": 102.781,
+     "busy_us": 103.90100000000001,
+     "host_us": 4.245,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 103.82762000000004
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.007810115814208984,
+     2.86102294921875e-06
+    ],
+    "cuda-fused": [
+     0.012372255325317383,
+     3.814697265625e-06
+    ],
+    "triton-fused": [
+     0.007810115814208984,
+     9.5367431640625e-06
+    ],
+    "triton-tuned": [
+     0.007874488830566406,
+     1.049041748046875e-05
+    ],
+    "tilelang-g16-b128": [
+     0.007810115814208984,
+     7.62939453125e-06
+    ],
+    "thunderkittens": [
+     0.007810115814208984,
+     9.5367431640625e-06
+    ]
+   }
+  },
+  "2207f0fdc96347c59d106e4976cfad57": {
+   "T": 7,
+   "valid_per_token": [
+    415,
+    131,
+    2011,
+    148,
+    263,
+    169,
+    462
+   ],
+   "valid_avg": 514,
+   "last_valid_plus1": [
+    415,
+    131,
+    2011,
+    148,
+    263,
+    169,
+    462
+   ],
+   "padding_is_tail": true,
+   "latency": {
+    "cuda": {
+     "median_us": 34.6545,
+     "mean_us": 34.49494,
+     "min_us": 32.863,
+     "busy_us": 34.447,
+     "host_us": 6.71,
+     "kernels": {
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f24mla_split_partial_kernelILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKi": {
+       "calls": 1.0,
+       "gpu_us": 30.632659999999998
+      },
+      "_ZN41_GLOBAL__N__f91cf3e0_9_kernel_cu_dd7bf78f23mla_split_reduce_kernelILi16EEEvPKfS2_S2_P13__nv_bfloat16Pfl": {
+       "calls": 1.0,
+       "gpu_us": 3.6754000000000002
+      }
+     }
+    },
+    "cuda-fused": {
+     "median_us": 10.245,
+     "mean_us": 10.21162,
+     "min_us": 10.052,
+     "busy_us": 10.245,
+     "host_us": 3.7344999999999997,
+     "kernels": {
+      "_ZN9mla_fused12fused_kernelINS_3CfgILi32ELi3ELi1ELb0ELi32EEELi16EEEvPK13__nv_bfloat16S5_S5_S5_PKifPS3_Pfl": {
+       "calls": 1.0,
+       "gpu_us": 10.211619999999998
+      }
+     }
+    },
+    "triton-fused": {
+     "median_us": 11.008,
+     "mean_us": 11.00666,
+     "min_us": 10.752,
+     "busy_us": 11.008,
+     "host_us": 19.0945,
+     "kernels": {
+      "_fused": {
+       "calls": 1.0,
+       "gpu_us": 11.006659999999997
+      }
+     }
+    },
+    "triton-tuned": {
+     "median_us": 14.9115,
+     "mean_us": 14.92614,
+     "min_us": 14.719,
+     "busy_us": 14.7195,
+     "host_us": 10.9345,
+     "kernels": {
+      "_per_token": {
+       "calls": 1.0,
+       "gpu_us": 9.88764
+      },
+      "_reduce": {
+       "calls": 1.0,
+       "gpu_us": 4.844579999999999
+      }
+     }
+    },
+    "tilelang-g16-b128": {
+     "median_us": 111.87,
+     "mean_us": 114.2119,
+     "min_us": 107.006,
+     "busy_us": 59.423,
+     "host_us": 74.339,
+     "kernels": {
+      "MEMCPY": {
+       "calls": 3.0,
+       "gpu_us": 2.6009266666666666
+      },
+      "partial_kernel": {
+       "calls": 1.0,
+       "gpu_us": 44.538819999999994
+      },
+      "merge_kernel": {
+       "calls": 1.0,
+       "gpu_us": 6.986119999999999
+      }
+     }
+    },
+    "thunderkittens": {
+     "median_us": 103.342,
+     "mean_us": 103.42822,
+     "min_us": 102.399,
+     "busy_us": 103.342,
+     "host_us": 4.21,
+     "kernels": {
+      "_ZN45_GLOBAL__N__eacf1359_12_attention_cu_bf1bece510sparse_mlaILi16EEEvPK13__nv_bfloat16S3_S3_S3_PKiPS1_PfS7_S": {
+       "calls": 1.0,
+       "gpu_us": 103.42821999999998
+      }
+     }
+    }
+   },
+   "error": {
+    "cuda": [
+     0.007733821868896484,
+     1.9073486328125e-06
+    ],
+    "cuda-fused": [
+     0.012889385223388672,
+     2.86102294921875e-06
+    ],
+    "triton-fused": [
+     0.007733821868896484,
+     1.33514404296875e-05
+    ],
+    "triton-tuned": [
+     0.007891178131103516,
+     1.33514404296875e-05
+    ],
+    "tilelang-g16-b128": [
+     0.007733821868896484,
+     9.5367431640625e-06
+    ],
+    "thunderkittens": [
+     0.007733821868896484,
+     1.33514404296875e-05
+    ]
+   }
+  }
+ },
+ "errors": {},
+ "triton_version": "3.7.0",
+ "tilelang_version": "0.1.15",
+ "stress": {
+  "tilelang-g16-b128": {
+   "calls": 18,
+   "max_out_err": 0.003931879997253418,
+   "max_lse_err": 6.67572021484375e-06,
+   "per_tokens": {
+    "1": [
+     0.001250147819519043,
+     2.86102294921875e-06
+    ],
+    "2": [
+     0.003359675407409668,
+     2.86102294921875e-06
+    ],
+    "3": [
+     0.0038553476333618164,
+     3.814697265625e-06
+    ],
+    "6": [
+     0.003763437271118164,
+     6.67572021484375e-06
+    ],
+    "8": [
+     0.0038938522338867188,
+     3.814697265625e-06
+    ],
+    "9": [
+     0.003870368003845215,
+     3.814697265625e-06
+    ],
+    "12": [
+     0.0038825273513793945,
+     3.814697265625e-06
+    ],
+    "18": [
+     0.003931879997253418,
+     3.814697265625e-06
+    ],
+    "20": [
+     0.0038955211639404297,
+     3.814697265625e-06
+    ]
+   }
+  },
+  "thunderkittens": {
+   "calls": 18,
+   "max_out_err": 0.005188465118408203,
+   "max_lse_err": 7.62939453125e-06,
+   "per_tokens": {
+    "1": [
+     0.001250147819519043,
+     2.86102294921875e-06
+    ],
+    "2": [
+     0.003359675407409668,
+     3.814697265625e-06
+    ],
+    "3": [
+     0.005188465118408203,
+     3.814697265625e-06
+    ],
+    "6": [
+     0.003763437271118164,
+     7.62939453125e-06
+    ],
+    "8": [
+     0.004085659980773926,
+     5.245208740234375e-06
+    ],
+    "9": [
+     0.003870368003845215,
+     4.76837158203125e-06
+    ],
+    "12": [
+     0.004881381988525391,
+     4.291534423828125e-06
+    ],
+    "18": [
+     0.004549741744995117,
+     4.76837158203125e-06
+    ],
+    "20": [
+     0.004103899002075195,
+     4.76837158203125e-06
+    ]
+   }
+  }
+ }
+}
